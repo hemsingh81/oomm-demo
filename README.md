@@ -11,7 +11,7 @@ A small HTTP API for to-do lists, built by a four-person team as the demo projec
 
 | Method | Path | What it does |
 |--------|------|--------------|
-| GET | `/todos?done=true` | list to-dos, optionaly only done or not done |
+| GET | `/todos?done=true` | list to-dos, optionally only done or not done |
 | POST | `/todos` | add one: `{"title": "Buy milk"}` |
 | PATCH | `/todos/:id` | change its title or mark it done |
 | DELETE | `/todos/:id` | remove it |
