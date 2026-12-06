@@ -1,0 +1,12 @@
+{
+  "name": "todo-api",
+  "version": "0.1.0",
+  "description": "A small to-do API: the Oomm demo project",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}
