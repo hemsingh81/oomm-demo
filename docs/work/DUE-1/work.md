@@ -3,7 +3,7 @@ id: DUE-1
 title: Due dates on to-dos
 tier: feature   # one of the tiers enabled in .oomm/config.json
 branch: feature/due-dates
-phase: impl-plan   # one of the tier's phases, or done
+phase: implement   # one of the tier's phases, or done
 parent: none   # the initiative this belongs to, if any
 ticket: none   # its Jira / GitHub / Azure Boards ticket; set by oomm.sh new --ticket, import or tracker link
 requested_by: Asha Rao <asha@example.com>
@@ -19,8 +19,8 @@ plan_approved: true
 plan_approved_by: Ben Okafor <ben@example.com> on 2026-12-06
 breakdown_approved: false
 breakdown_approved_by:
-impl_plan_approved: false
-impl_plan_approved_by:
+impl_plan_approved: true
+impl_plan_approved_by: Ben Okafor <ben@example.com> on 2026-12-06
 qa_approved: false
 qa_approved_by:
 release_approved: false
@@ -41,7 +41,7 @@ expedite_confirmed_by:
 ## Handoff
 <!-- Rewritten (not appended) whenever someone stops working on this item. The next person,
      or the next AI session, starts here. -->
-- **State:** Phase impl-plan since 2026-12-06. Last: Approved by Ben Okafor <ben@example.com>: "Plan is good: compute overdue on read.".
+- **State:** Phase implement since 2026-12-06. Last: Approved by Ben Okafor <ben@example.com>: "Go ahead.".
 - **Next step:** <fill in before stopping>
 - **Open questions:** none
 - **Watch out for:** nothing yet
