@@ -3,7 +3,7 @@ id: BUG-2
 title: Blank titles are accepted
 tier: bug   # one of the tiers enabled in .oomm/config.json
 branch: bug/blank-titles
-phase: implement   # one of the tier's phases, or done
+phase: review   # one of the tier's phases, or done
 parent: none   # the initiative this belongs to, if any
 ticket: none   # its Jira / GitHub / Azure Boards ticket; set by oomm.sh new --ticket, import or tracker link
 requested_by: Dana Silva <dana@example.com>
@@ -41,7 +41,7 @@ expedite_confirmed_by:
 ## Handoff
 <!-- Rewritten (not appended) whenever someone stops working on this item. The next person,
      or the next AI session, starts here. -->
-- **State:** Phase implement since 2026-12-06. Last: Approved by Chen Wei <chen@example.com>: "Small and clear, go.".
+- **State:** Phase review since 2026-12-06. Last: Fixed, test first.
 - **Next step:** <fill in before stopping>
 - **Open questions:** none
 - **Watch out for:** nothing yet

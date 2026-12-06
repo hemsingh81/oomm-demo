@@ -9,3 +9,4 @@ driver (see `.gitattributes`), so rows added on different branches never conflic
 | 2026-12-06 | requirement | Reproduced. Next: plan. | Dana Silva <dana@example.com> |
 | 2026-12-06 | plan | Approved by Ben Okafor <ben@example.com>: "Right cause. Approved.". Next: impl-plan. | Ben Okafor <ben@example.com> |
 | 2026-12-06 | impl-plan | Approved by Chen Wei <chen@example.com>: "Small and clear, go.". Next: implement. | Chen Wei <chen@example.com> |
+| 2026-12-06 | implement | Fixed, test first. Next: review. | Chen Wei <chen@example.com> |
