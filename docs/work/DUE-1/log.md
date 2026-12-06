@@ -11,3 +11,4 @@ driver (see `.gitattributes`), so rows added on different branches never conflic
 | 2026-12-06 | plan | Approved by Ben Okafor <ben@example.com>: "Plan is good: compute overdue on read.". Next: impl-plan. | Ben Okafor <ben@example.com> |
 | 2026-12-06 | impl-plan | Approved by Ben Okafor <ben@example.com>: "Go ahead.". Next: implement. | Ben Okafor <ben@example.com> |
 | 2026-12-06 | implement | Implemented with tests for every acceptance criterion. Next: review. | Chen Wei <chen@example.com> |
+| 2026-12-06 | review | Waiting on: tech-lead: review | Chen Wei <chen@example.com> |
