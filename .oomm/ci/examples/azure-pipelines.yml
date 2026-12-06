@@ -1,0 +1,24 @@
+# Oomm pull request check for Azure Repos (Azure DevOps).
+# Create a pipeline from this file, then add it as a Build validation in the target branch's policies.
+# The scripts and team roster come from the target branch, so a pull request can't change the rules
+# that judge it.
+trigger: none
+pr:
+  branches:
+    include: ['*']
+pool:
+  vmImage: ubuntu-latest
+steps:
+  - checkout: self
+    fetchDepth: 0
+  - bash: |
+      set -u
+      B=${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}
+      H=${SYSTEM_PULLREQUEST_SOURCEBRANCH#refs/heads/}
+      git fetch -q origin "+refs/heads/$B:refs/remotes/origin/$B"
+      git worktree add -q /tmp/oomm-base "origin/$B"
+      if [ ! -f /tmp/oomm-base/.oomm/ci/oomm-pr-status.sh ]; then echo "Oomm isn't on $B yet."; exit 0; fi
+      export OOMM_ROOT="$BUILD_SOURCESDIRECTORY" OOMM_BIN=/tmp/oomm-base/.oomm/oomm.sh OOMM_CONFIG=/tmp/oomm-base/.oomm/config.json
+      export BASE_REF="$B" HEAD_REF="$H"
+      bash /tmp/oomm-base/.oomm/ci/oomm-pr-status.sh
+    displayName: Oomm process check

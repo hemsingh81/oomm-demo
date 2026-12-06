@@ -1,0 +1,58 @@
+{
+  "preset": "lightweight",
+  "summary": "Small teams and early-stage products. Spec, plan and release approvals only; no separate implementation plan, security step, deploy tracking or monitoring (the pipeline and the review cover them); no initiatives.",
+  "tiers": {
+    "feature": [
+      "requirement",
+      "spec",
+      "plan",
+      "implement",
+      "review",
+      "qa",
+      "release",
+      "retro"
+    ],
+    "bug": [
+      "requirement",
+      "plan",
+      "implement",
+      "review",
+      "qa",
+      "release"
+    ],
+    "tech": [
+      "requirement",
+      "plan",
+      "implement",
+      "review",
+      "release"
+    ],
+    "hotfix": [
+      "requirement",
+      "implement",
+      "review",
+      "release"
+    ],
+    "spike": [
+      "requirement",
+      "spike"
+    ],
+    "test": [
+      "implement",
+      "review",
+      "qa"
+    ],
+    "trivial": [
+      "implement",
+      "review"
+    ]
+  },
+  "gates": [
+    "spec",
+    "plan",
+    "release"
+  ],
+  "expedite_tiers": [
+    "hotfix"
+  ]
+}

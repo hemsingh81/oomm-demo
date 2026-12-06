@@ -1,0 +1,98 @@
+{
+  "preset": "strict",
+  "summary": "Regulated or high-risk systems. Everything in standard, plus a QA sign-off gate, an implementation plan for hotfixes, and security review for trivial changes too. Approvals must come from pull request comments (GitHub) and from someone other than the document's author. Use with a team roster so approvals are checked by role.",
+  "tiers": {
+    "initiative": [
+      "discovery",
+      "requirement",
+      "plan",
+      "breakdown",
+      "delivery",
+      "outcome",
+      "retro"
+    ],
+    "feature": [
+      "requirement",
+      "spec",
+      "plan",
+      "impl-plan",
+      "implement",
+      "review",
+      "security",
+      "qa",
+      "release",
+      "deploy",
+      "monitor",
+      "retro"
+    ],
+    "bug": [
+      "requirement",
+      "plan",
+      "impl-plan",
+      "implement",
+      "review",
+      "security",
+      "qa",
+      "release",
+      "deploy",
+      "monitor",
+      "retro"
+    ],
+    "tech": [
+      "requirement",
+      "plan",
+      "impl-plan",
+      "implement",
+      "review",
+      "security",
+      "qa",
+      "release",
+      "deploy",
+      "monitor",
+      "retro"
+    ],
+    "hotfix": [
+      "requirement",
+      "plan",
+      "impl-plan",
+      "implement",
+      "review",
+      "security",
+      "qa",
+      "release",
+      "deploy",
+      "monitor",
+      "retro"
+    ],
+    "spike": [
+      "requirement",
+      "spike"
+    ],
+    "test": [
+      "requirement",
+      "implement",
+      "review",
+      "qa"
+    ],
+    "trivial": [
+      "implement",
+      "review",
+      "security",
+      "release"
+    ]
+  },
+  "gates": [
+    "discovery",
+    "spec",
+    "plan",
+    "breakdown",
+    "impl-plan",
+    "qa",
+    "release"
+  ],
+  "expedite_tiers": [
+    "hotfix"
+  ],
+  "approvals_via_pr": true,
+  "require_distinct_approver": true
+}

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Git pre-commit hook: the same rules as the AI tools' hooks, for every commit whoever or whatever made
+# the change (any AI tool, an IDE without hooks, a person). Installed per clone by `oomm.sh setup`
+# (core.hooksPath = .oomm/githooks). `git commit --no-verify` skips it; the pull request check doesn't.
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+export OOMM_ROOT="${OOMM_ROOT:-$(cd "$HERE/../.." && pwd)}"
+# shellcheck source=../lib.sh
+. "$HERE/../lib.sh"
+command -v jq >/dev/null || { echo "oomm: jq is missing, so the process check was skipped (see oomm.sh doctor)." >&2; exit 0; }
+gd=$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null)
+[ -n "$gd" ] && [ -f "$gd/MERGE_HEAD" ] && exit 0   # merges bring in work that was checked on its own branch
+
+reasons=""; n=0
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  why=$(edit_allowed "$f") && continue
+  n=$((n + 1)); [ "$n" -le 5 ] && reasons+="  - $f: $(printf '%s' "$why" | head -n 1)"$'\n'
+done <<<"$(git -C "$ROOT" diff --cached --name-only --diff-filter=ACMRD)"
+
+# Approvals made by hand. The engine records each approval in work.md and a row in log.md together; with
+# process.approvals_via_pr only the GitHub workflow records them, so none should be committed from a clone.
+via_pr=$(cfg '.process.approvals_via_pr // false')
+newappr=false
+while IFS= read -r w; do
+  case "$w" in docs/work/*/work.md) ;; *) continue ;; esac
+  logadd=$(git -C "$ROOT" diff --cached -- "${w%work.md}log.md" | grep -cE '^\+.*Approved by')
+  # The tier changes only through oomm.sh retier, which writes a log row and checks who agreed.
+  told=$(fm <(git -C "$ROOT" show "HEAD:$w" 2>/dev/null) tier)
+  tnew=$(fm <(git -C "$ROOT" show ":$w" 2>/dev/null) tier)
+  if [ -n "$told" ] && [ "$told" != "$tnew" ]; then
+    if ! grep -qE "^\+.*Retiered from $told to $tnew" <<<"$(git -C "$ROOT" diff --cached -- "${w%work.md}log.md")"; then
+      reasons+="  - $w: tier changed from $told to $tnew by hand; change it with oomm.sh retier"$'\n'
+    elif [ "$via_pr" = true ] && [ -n "$(dropped_gates "$told" "$tnew")" ]; then
+      reasons+="  - $w: retier from $told to $tnew skips approval gates; this project records that only from a /oomm retier comment on the pull request"$'\n'
+    fi
+  fi
+  for g in $GATES; do
+    k=$(gate_of "$g") || continue
+    grep -qE "^$k:[[:space:]]*true" <<<"$(git -C "$ROOT" show ":$w" 2>/dev/null)" || continue
+    grep -qE "^$k:[[:space:]]*true" <<<"$(git -C "$ROOT" show "HEAD:$w" 2>/dev/null)" && continue
+    grep -qE "^${k}_by:[[:space:]]*EXPEDITED" <<<"$(git -C "$ROOT" show ":$w" 2>/dev/null)" && continue   # the pull request check verifies expedites
+    if [ "$via_pr" = true ]; then
+      reasons+="  - $w: '$g' marked approved in a commit from a clone; this project records approvals only from /oomm approve comments on the pull request"$'\n'
+    elif [ "$logadd" -eq 0 ]; then
+      reasons+="  - $w: '$g' marked approved without the log.md row oomm.sh approve writes; record approvals with oomm.sh approve"$'\n'
+    else
+      newappr=true
+    fi
+  done
+done <<<"$(git -C "$ROOT" diff --cached --name-only --diff-filter=AM)"
+
+# process.require_signed_approvals: the pull request check accepts an approval only from a commit signed by the
+# approver (or their /oomm comment). Say so now rather than on the pull request. (-S on the command line can't be
+# seen from here, so this only warns.)
+if $newappr && [ "$(cfg '.process.require_signed_approvals // false')" = true ] &&
+   [ "$(git -C "$ROOT" config --get commit.gpgsign)" != true ]; then
+  echo "oomm: this commit records an approval, and this project accepts approvals only from commits the approver signs. Commit it as the approver with 'git commit -S', or turn signing on once: see SETUP.md, Signed approvals." >&2
+fi
+
+problems=$(echo '{"stop_hook_active":false}' | OOMM_SKIP_HANDOFF=1 bash "$HERE/../hooks/check-on-stop.sh" 2>&1 >/dev/null) || true
+
+[ -z "$reasons" ] && [ -z "$problems" ] && exit 0
+{
+  echo "oomm: commit blocked by the development process (branch '$(current_branch)')."
+  [ -n "$reasons" ] && printf 'Changes the process does not allow yet:\n%s' "$reasons"
+  [ -n "$problems" ] && printf '%s\n' "$problems"
+  echo "Ask your AI assistant to continue the work item (it knows the next step), or run: bash .oomm/oomm.sh status"
+  echo "Emergency? 'git commit --no-verify' skips this check, but the pull request check will still flag it."
+} >&2
+exit 1

@@ -1,0 +1,184 @@
+# Routing evals: what the prompt hook tells the assistant for things people actually say.
+# Columns (tab-separated): prompt, expected intent, expected work item ("-" = none expected).
+# Intents: reserved question status knowledge approve release test review deploy implement incident bug work none
+# ("work" also covers feasibility questions, which go to a spike.)
+# Fixture items (created by run-routing-evals.sh):
+#   F-12 feature "Invoice export to CSV" at qa · B-7 bug "Login timeout after 5 minutes" at implement
+#   I-3 initiative "Billing v2" at discovery · F-20 feature "Payment reminders by SMS" at spec (other branch)
+#   ABC-101 feature "Bulk discount codes" at impl-plan (other branch; a tracker-style id)
+# Add a row whenever someone's phrasing was misrouted, then make it pass.
+oomm-init	reserved	-
+/oomm-status	reserved	-
+oomm sync bootstrap	reserved	-
+can you explain what oomm-init does?	question	-
+how does the invoice export work?	question	F-12
+what is the login timeout set to?	question	B-7
+let's test the invoice export	test	F-12
+QA the CSV export please	test	F-12
+can you verify the invoice export works for 10k rows	test	F-12
+write regression tests for the login timeout	test	B-7
+approve the spec for F-20	approve	F-20
+the SMS reminders spec looks good to me, go ahead with the spec	approve	F-20
+LGTM on the billing v2 discovery	approve	I-3
+review PR 42	review	-
+can you review the login timeout fix	review	B-7
+F-12 is deployed to staging	deploy	F-12
+we deployed the invoice export to prod	deploy	F-12
+let's implement the payment reminders	implement	F-20
+continue B-7	implement	B-7
+pick up the SMS reminders story	implement	F-20
+resume work on billing v2	implement	I-3
+production is down, checkout returns 500s	incident	-
+urgent: payments failing in prod	incident	-
+fix the login timeout	bug	B-7
+users get an error when exporting invoices	bug	F-12
+we want customers to be able to pay by bank transfer	work	-
+add dark mode to the settings page	work	-
+refactor the billing module	work	I-3
+thanks!	none	-
+# ---- reserved words: only at the very start, any case or spacing
+OOMM-INIT team	reserved	-
+   oomm-status	reserved	-
+oomm init stages	reserved	-
+what does oomm-status show?	question	-
+# ---- questions (oomm-knowledge): wh-questions win over the words inside them
+what does the refund flow do today?	question	-
+why did we pick Postgres for billing?	question	-
+where is the invoice export code?	question	F-12
+who can approve the plan?	question	-
+how do I run the tests?	question	-
+what tests cover the invoice export?	question	F-12
+explain the deploy process	question	-
+walk me through how SMS reminders get sent	question	F-20
+is the login timeout a known issue?	question	B-7
+does the CSV export include tax lines?	question	F-12
+did billing v2 hit its goals?	question	I-3
+# ---- status (oomm-status)
+what needs me?	status	-
+what's waiting for my approval?	status	-
+anything overdue?	status	-
+what's the team working on?	status	-
+status of B-7	status	B-7
+where are we with the invoice export?	status	F-12
+how far along is billing v2?	status	I-3
+what's the next step for F-20?	status	F-20
+# ---- knowledge-base updates (oomm-knowledge, no work item)
+log a known issue: export times out over 10k rows	knowledge	-
+add an improvement: split the billing module	knowledge	-
+we decided to use Redis for sessions, record it	knowledge	-
+add 'chargeback' to the glossary	knowledge	-
+write a runbook for the queue-depth alert	knowledge	-
+record an ADR for moving to Postgres 16	knowledge	-
+# ---- approvals, and things that only look like them
+approved ✅ spec for F-20	approve	F-20
+I'm happy with the plan for B-7, approved	approve	B-7
+sign off on the billing v2 discovery	approve	I-3
+release approved for F-12	approve	F-12
+don't approve the spec for F-20 yet, I have questions	none	F-20
+# ---- testing
+pls QA invoice exprot	test	F-12
+test the login timeout fix	test	B-7
+run the regression suite	test	-
+LET'S TEST THE INVOICE EXPORT	test	F-12
+QA the invoice-export please	test	F-12
+don't test it yet, implement B-7 first	implement	B-7
+# ---- review and release
+is this ready to merge?	review	-
+can you look over my changes before I open a PR	review	-
+code review for the SMS reminders branch	review	F-20
+is the invoice export ready to ship?	release	F-12
+write the release notes for F-12	release	F-12
+prepare the PR for the login timeout fix	release	B-7
+let's release the CSV export	release	F-12
+# ---- deploy and production behaviour (oomm-deploy / oomm-monitor)
+F-12 is live in prod	deploy	F-12
+we rolled back the invoice export	deploy	F-12
+how is the invoice export doing in production?	deploy	F-12
+any errors since the release of the CSV export?	deploy	F-12
+can we ramp the feature flag for SMS reminders?	deploy	F-20
+# ---- incidents
+the site is down!!	incident	-
+checkout is broken in production	incident	-
+sev1: logins failing on prod	incident	-
+# ---- build, continue, or do the current phase's work
+sounds good, carry on	implement	-
+start work on ABC-101	implement	ABC-101
+pick up abc-101	implement	ABC-101
+write the spec for the SMS reminders	implement	F-20
+how should we build the payment reminders?	implement	F-20
+break billing v2 into stories	implement	I-3
+let's do the retro for B-7	implement	B-7
+continue with the discount codes	implement	ABC-101
+# ---- defects
+customers can't log in since this morning	bug	-
+the CSV export is not working for large files	bug	F-12
+why does the invoice export fail for 10k rows?	bug	F-12
+the discount codes throw an exception at checkout	bug	ABC-101
+# ---- new work, including feasibility (spikes)
+as a user I want to reset my password	work	-
+rename the Customers tab to Clients	work	-
+bump lodash to the latest version	work	-
+upgrade React to v19	work	-
+migrate sessions to Redis	work	-
+can we support Apple Pay?	work	-
+is it possible to export invoices as PDF?	work	F-12
+how long would SSO take to build?	work	-
+spike on websocket notifications	work	-
+# ---- nothing to route
+hi	none	-
+ok	none	-
+yes	none	-
+# ---- unseen phrasings checked after the patterns above were written (holdout 1, 2026-12-03)
+what is blocking F-20?	status	F-20
+who owns the login timeout bug?	question	B-7
+how are the SMS reminders coming along?	status	F-20
+please verify the discount codes on staging	test	ABC-101
+go ahead with the plan for ABC-101	approve	ABC-101
+the plan for B-7 looks good to us	approve	B-7
+can you check the diff on my branch	review	-
+merge-ready? please review F-12	review	F-12
+ship the invoice export	release	F-12
+we pushed the CSV export to production this morning	deploy	F-12
+roll back the SMS reminders now	deploy	F-20
+payments are down for everyone	incident	-
+outage: checkout 503s	incident	-
+keep going with B-7	implement	B-7
+let's build the bulk discount codes	implement	ABC-101
+write the implementation plan for the discount codes	implement	ABC-101
+the totals are wrong on the invoice export	bug	F-12
+login crashes on Safari	bug	-
+we need an audit log for admin actions	work	-
+remove the legacy PayPal integration	work	-
+could we use Stripe instead of Braintree?	work	-
+try out htmx for the settings page	work	-
+file a known issue for the Safari login crash	knowledge	-
+add tech debt: the export module has no tests	knowledge	-
+what does "dunning" mean in our glossary?	question	-
+tell me about the billing architecture	question	-
+is SMS sending rate limited?	question	F-20
+no need to test it, just implement the discount codes	implement	ABC-101
+nice work	none	-
+good morning	none	-
+# ---- unseen phrasings, holdout 2 (2026-12-03)
+what's holding up the invoice export?	status	F-12
+how many items are waiting on me	status	-
+qa sign-off for F-12: all criteria pass	approve	F-12
+can you test the SMS reminders end to end	test	F-20
+please review the discount codes PR	review	ABC-101
+is B-7 ready to release?	release	B-7
+the CSV export went out to prod at 3pm	deploy	F-12
+checkout is throwing 500s in production	incident	-
+get started on the bulk discount codes	implement	ABC-101
+add Google sign-in	work	-
+would it be possible to run billing nightly?	work	I-3
+record a decision: we use UTC everywhere	knowledge	-
+which service sends the SMS reminders?	question	F-20
+okay	none	-
+don't deploy the invoice export yet	none	F-12
+sms reminders: what's left?	status	F-20
+please fix the login timeout	bug	B-7
+upgrade node to 22	work	-
+any update on billing v2?	status	I-3
+# Known gap: defects described only by behaviour, with no defect word, get no hint (the item is still
+# matched and the assistant decides). Kept out of the suite on purpose: guessing from verbs misroutes more.
+#   the SMS reminders send twice	bug	F-20

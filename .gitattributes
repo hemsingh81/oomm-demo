@@ -1,0 +1,8 @@
+# Oomm: append-only records merge without conflicts (git keeps both sides' lines).
+docs/work/*/log.md merge=union
+docs/work/LEARNINGS.md merge=union
+docs/process-changes.md merge=union
+# Oomm's scripts run in bash on every OS (Git Bash or WSL on Windows): keep Unix line endings.
+*.sh text eol=lf
+.oomm/githooks/* text eol=lf
+.oomm/** text eol=lf

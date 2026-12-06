@@ -1,0 +1,214 @@
+# Oomm on GitHub: the process for people who don't open an AI assistant.
+#  - Every pull request gets a status comment (work item, phase, approvals, docs drift) and a check
+#    that fails if code changed without the approvals the process needs.
+#  - Approvers can approve from the pull request with a comment:
+#        /oomm approve spec          (the rest of the comment is recorded as their words)
+#        /oomm approve plan ABC-12   (name the item if the branch has more than one)
+#        /oomm confirm-expedite ABC-12
+#        /oomm status
+#    The commenter's GitHub login is matched to team.members[].github in config.json on the DEFAULT
+#    branch (a pull request can't change who may approve), and the role check is the same as in the AI tools.
+#    After recording an approval the bot starts this workflow again for the pull request (pushes made
+#    with the workflow's own token don't trigger workflows), so the check reflects the approval.
+#  - Every weekday morning, an issue "Oomm: work needing attention" lists overdue follow-ups
+#    (deployments not confirmed, watch windows over, items waiting for days).
+#  - At the same time, the team dashboard (one web page of the board) is built and kept as a download;
+#    with "dashboard": {"pages": true} in config.json it is also published to GitHub Pages.
+#
+#  - With a tracker configured (tracker in config.json), an approval recorded here also comments on the
+#    work item's ticket. Add the tracker's token as a repository secret: JIRA_API_TOKEN (and JIRA_EMAIL
+#    for Jira Cloud) or AZURE_DEVOPS_PAT. GitHub Issues uses this workflow's own token (issues: write).
+#
+# Security: comment text is untrusted. It is passed only through environment variables, never
+# interpolated into a script. Scripts always run from the default branch's checkout. Pull requests
+# from forks are never written to.
+name: oomm
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: "0 7 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Re-run the pull request check for this pull request (empty: report work needing attention)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  pr-status:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && inputs.pr_number != '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          INPUT_PR: ${{ inputs.pr_number }}
+        run: |
+          n=${EVENT_PR:-$INPUT_PR}
+          case "$n" in '' | *[!0-9]*) echo "Not a pull request number: '$n'"; exit 1 ;; esac
+          gh pr view "$n" --repo "$GITHUB_REPOSITORY" --json number,author,baseRefName,headRefName,headRefOid > "$RUNNER_TEMP/pr.json"
+          {
+            echo "number=$n"
+            echo "author=$(jq -r '.author | if .is_bot then (.login | ltrimstr("app/")) + "[bot]" else .login end' "$RUNNER_TEMP/pr.json")"
+            echo "base=$(jq -r .baseRefName "$RUNNER_TEMP/pr.json")"
+            echo "head=$(jq -r .headRefName "$RUNNER_TEMP/pr.json")"
+            echo "sha=$(jq -r .headRefOid "$RUNNER_TEMP/pr.json")"
+          } >> "$GITHUB_OUTPUT"
+      - name: Check out the default branch (scripts and team roster)
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: base
+      - name: Check out the pull request
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          path: pr
+          fetch-depth: 0
+      - name: Check the process records
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_AUTHOR: ${{ steps.pr.outputs.author }}
+          BASE_REF: ${{ steps.pr.outputs.base }}
+          HEAD_REF: ${{ steps.pr.outputs.head }}
+          OOMM_ROOT: ${{ github.workspace }}/pr
+          OOMM_CONFIG: ${{ github.workspace }}/base/.oomm/config.json
+          OOMM_BIN: ${{ github.workspace }}/base/.oomm/oomm.sh
+        run: |
+          if [ ! -f base/.oomm/ci/oomm-pr-status.sh ]; then echo "Oomm isn't on the default branch yet: nothing to check."; exit 0; fi
+          bash base/.oomm/ci/oomm-pr-status.sh
+
+  pr-command:
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/oomm ')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write    # to comment on the work item's GitHub issue when the tracker is GitHub Issues
+      actions: write   # to start the pull request check again after recording an approval
+    concurrency:
+      group: oomm-pr-${{ github.event.issue.number }}
+    steps:
+      - name: Find the pull request branch
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefName,isCrossRepository > "$RUNNER_TEMP/pr.json"
+          echo "head=$(jq -r .headRefName "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
+          echo "fork=$(jq -r .isCrossRepository "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
+      - name: Check out the default branch (scripts and team roster)
+        if: steps.pr.outputs.fork == 'false'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: base
+      - name: Check out the pull request branch
+        if: steps.pr.outputs.fork == 'false'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.pr.outputs.head }}
+          path: pr
+          fetch-depth: 0
+      - name: Run the command
+        if: steps.pr.outputs.fork == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          HEAD_REF: ${{ steps.pr.outputs.head }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENTER: ${{ github.event.comment.user.login }}
+          ASSOCIATION: ${{ github.event.comment.author_association }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          AZURE_DEVOPS_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
+          OOMM_ROOT: ${{ github.workspace }}/pr
+          OOMM_CONFIG: ${{ github.workspace }}/base/.oomm/config.json
+          OOMM_BIN: ${{ github.workspace }}/base/.oomm/oomm.sh
+        run: |
+          if [ ! -f base/.oomm/ci/oomm-pr-command.sh ]; then echo "Oomm isn't on the default branch yet: nothing to check."; exit 0; fi
+          bash base/.oomm/ci/oomm-pr-command.sh
+
+  due:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.pr_number == '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Report work needing attention
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OOMM_ROOT: ${{ github.workspace }}
+          OOMM_BIN: ${{ github.workspace }}/.oomm/oomm.sh
+        run: bash .oomm/ci/oomm-due.sh
+
+  # The team dashboard: the board as one web page (oomm.sh status --html), for people without a terminal.
+  # It is kept with each run as the "oomm-dashboard" download, which only people who can see the
+  # repository can open. "dashboard": {"pages": true} in config.json also publishes it to GitHub Pages
+  # (Settings, Pages, Source: GitHub Actions). On most GitHub plans a Pages site is public even for a
+  # private repository, so turn that on only if everyone may see the titles of your work.
+  dashboard:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.pr_number == '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      pages: ${{ steps.build.outputs.pages }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Build the dashboard
+        id: build
+        run: |
+          bash .oomm/oomm.sh status --html "$RUNNER_TEMP/dashboard/index.html"
+          echo "pages=$(jq -r '.dashboard.pages // false' .oomm/config.json)" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oomm-dashboard
+          path: ${{ runner.temp }}/dashboard/index.html
+          retention-days: 30
+      - if: steps.build.outputs.pages == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/dashboard
+
+  dashboard-pages:
+    needs: dashboard
+    if: needs.dashboard.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

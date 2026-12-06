@@ -1,0 +1,93 @@
+{
+  "preset": "standard",
+  "summary": "Recommended. Full lifecycle with approval of spec, plan, implementation plan and release; security review and post-release monitoring for every change that alters behaviour.",
+  "tiers": {
+    "initiative": [
+      "discovery",
+      "requirement",
+      "plan",
+      "breakdown",
+      "delivery",
+      "outcome",
+      "retro"
+    ],
+    "feature": [
+      "requirement",
+      "spec",
+      "plan",
+      "impl-plan",
+      "implement",
+      "review",
+      "security",
+      "qa",
+      "release",
+      "deploy",
+      "monitor",
+      "retro"
+    ],
+    "bug": [
+      "requirement",
+      "plan",
+      "impl-plan",
+      "implement",
+      "review",
+      "security",
+      "qa",
+      "release",
+      "deploy",
+      "monitor",
+      "retro"
+    ],
+    "tech": [
+      "requirement",
+      "plan",
+      "impl-plan",
+      "implement",
+      "review",
+      "security",
+      "qa",
+      "release",
+      "deploy",
+      "monitor",
+      "retro"
+    ],
+    "hotfix": [
+      "requirement",
+      "plan",
+      "implement",
+      "review",
+      "security",
+      "qa",
+      "release",
+      "deploy",
+      "monitor",
+      "retro"
+    ],
+    "spike": [
+      "requirement",
+      "spike"
+    ],
+    "test": [
+      "requirement",
+      "implement",
+      "review",
+      "qa"
+    ],
+    "trivial": [
+      "implement",
+      "review",
+      "release"
+    ]
+  },
+  "gates": [
+    "discovery",
+    "spec",
+    "plan",
+    "breakdown",
+    "impl-plan",
+    "release"
+  ],
+  "expedite_tiers": [
+    "hotfix"
+  ]
+}

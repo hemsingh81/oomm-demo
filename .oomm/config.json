@@ -1,0 +1,418 @@
+{
+  "oomm_version": 1,
+  "initialized": true,
+  "project": {
+    "name": "todo-api",
+    "description": "A small HTTP API for to-do lists (the Oomm demo)",
+    "type": "api",
+    "stack": "Node.js",
+    "codebase": "existing"
+  },
+  "process": {
+    "preset": "standard",
+    "tiers": {
+      "initiative": [
+        "discovery",
+        "requirement",
+        "plan",
+        "breakdown",
+        "delivery",
+        "outcome",
+        "retro"
+      ],
+      "feature": [
+        "requirement",
+        "spec",
+        "plan",
+        "impl-plan",
+        "implement",
+        "review",
+        "security",
+        "qa",
+        "release",
+        "deploy",
+        "monitor",
+        "retro"
+      ],
+      "bug": [
+        "requirement",
+        "plan",
+        "impl-plan",
+        "implement",
+        "review",
+        "security",
+        "qa",
+        "release",
+        "deploy",
+        "monitor",
+        "retro"
+      ],
+      "tech": [
+        "requirement",
+        "plan",
+        "impl-plan",
+        "implement",
+        "review",
+        "security",
+        "qa",
+        "release",
+        "deploy",
+        "monitor",
+        "retro"
+      ],
+      "hotfix": [
+        "requirement",
+        "plan",
+        "implement",
+        "review",
+        "security",
+        "qa",
+        "release",
+        "deploy",
+        "monitor",
+        "retro"
+      ],
+      "spike": [
+        "requirement",
+        "spike"
+      ],
+      "test": [
+        "requirement",
+        "implement",
+        "review",
+        "qa"
+      ],
+      "trivial": [
+        "implement",
+        "review",
+        "release"
+      ]
+    },
+    "gates": [
+      "discovery",
+      "spec",
+      "plan",
+      "breakdown",
+      "impl-plan",
+      "release"
+    ],
+    "path_rules": {
+      "test": ""
+    },
+    "expedite_tiers": [
+      "hotfix"
+    ],
+    "approvals_via_pr": false,
+    "require_distinct_approver": false,
+    "require_signed_approvals": false,
+    "trivial_max_lines": 50
+  },
+  "team": {
+    "mode": "team",
+    "roles": [
+      "product-owner",
+      "business-analyst",
+      "tech-lead",
+      "developer",
+      "qa",
+      "devops"
+    ],
+    "members": [
+      {
+        "name": "Asha Rao",
+        "email": "asha@example.com",
+        "roles": [
+          "product-owner"
+        ]
+      },
+      {
+        "name": "Ben Okafor",
+        "email": "ben@example.com",
+        "roles": [
+          "tech-lead"
+        ]
+      },
+      {
+        "name": "Chen Wei",
+        "email": "chen@example.com",
+        "roles": [
+          "developer"
+        ]
+      },
+      {
+        "name": "Dana Silva",
+        "email": "dana@example.com",
+        "roles": [
+          "qa"
+        ]
+      },
+      {
+        "name": "Demo Maintainer",
+        "email": "maintainer@example.com",
+        "github": "hemsingh81",
+        "roles": [
+          "product-owner",
+          "tech-lead"
+        ]
+      }
+    ],
+    "approvers": {
+      "discovery": [
+        "product-owner"
+      ],
+      "spec": [
+        "product-owner",
+        "business-analyst"
+      ],
+      "plan": [
+        "tech-lead"
+      ],
+      "breakdown": [
+        "product-owner",
+        "tech-lead"
+      ],
+      "impl-plan": [
+        "tech-lead",
+        "developer"
+      ],
+      "qa": [
+        "qa"
+      ],
+      "release": [
+        "tech-lead",
+        "product-owner"
+      ]
+    },
+    "phase_owners": {
+      "discovery": "product-owner",
+      "requirement": "business-analyst",
+      "spec": "business-analyst",
+      "plan": "tech-lead",
+      "breakdown": "product-owner",
+      "impl-plan": "developer",
+      "implement": "developer",
+      "spike": "developer",
+      "review": "developer",
+      "security": "developer",
+      "qa": "qa",
+      "release": "tech-lead",
+      "delivery": "product-owner",
+      "deploy": "devops",
+      "monitor": "devops",
+      "outcome": "product-owner",
+      "retro": "tech-lead"
+    }
+  },
+  "commands": {
+    "install": "",
+    "run": "",
+    "build": "",
+    "test": "npm test",
+    "test_integration": "",
+    "coverage": "",
+    "coverage_min": 85,
+    "lint": "",
+    "format": "",
+    "typecheck": "",
+    "sast": "",
+    "dependency_audit": "",
+    "secrets_scan": "",
+    "licence_check": ""
+  },
+  "source_control": {
+    "default_branch": "main",
+    "branch_names": {
+      "feature": "feature/<id>",
+      "bug": "fix/<id>",
+      "tech": "chore/<id>",
+      "hotfix": "hotfix/<id>",
+      "spike": "spike/<id>",
+      "trivial": "chore/<id>",
+      "initiative": "initiative/<id>",
+      "test": "test/<id>"
+    },
+    "commit_convention": "Conventional Commits",
+    "ai_may_commit": false,
+    "ai_may_open_pr": false,
+    "versioning": "SemVer; CHANGELOG.md updated in each PR; the developer bumps the version",
+    "records_direct_to_default": false
+  },
+  "release": {
+    "model": "continuous",
+    "environments": [
+      "dev",
+      "staging",
+      "prod"
+    ],
+    "deployed_by": "CI/CD pipeline",
+    "ai_may_deploy": [],
+    "watch_window": "24h"
+  },
+  "observability": {
+    "dashboards": "",
+    "logs": "",
+    "alerts": "",
+    "error_tracker": ""
+  },
+  "tracker": {
+    "type": "none",
+    "project_key": "",
+    "url": "",
+    "comments": true,
+    "statuses": {},
+    "types": {}
+  },
+  "knowledge": {
+    "stale_after_days": 90,
+    "codeowners": false,
+    "types": {
+      "adr": {
+        "folder": "adr",
+        "dated": true,
+        "columns": [
+          "status",
+          "date"
+        ],
+        "about": "a significant decision: context, options, decision, consequences"
+      },
+      "known-issue": {
+        "folder": "known-issues",
+        "dated": true,
+        "columns": [
+          "severity",
+          "status",
+          "work_item"
+        ],
+        "about": "a defect found but not fixed now: impact, reproduction, workaround"
+      },
+      "improvement": {
+        "folder": "improvements",
+        "dated": true,
+        "columns": [
+          "type",
+          "priority",
+          "status",
+          "work_item"
+        ],
+        "about": "a follow-up, idea or tech debt: problem, proposal, value"
+      },
+      "flow": {
+        "folder": "architecture/flows",
+        "dated": false,
+        "columns": [
+          "owner",
+          "last_reviewed"
+        ],
+        "about": "how a flow works, with a Mermaid sequence diagram from the code"
+      },
+      "feature": {
+        "folder": "product/features",
+        "dated": false,
+        "columns": [
+          "owner",
+          "last_reviewed"
+        ],
+        "about": "what a feature does today: behaviour, rules, limits"
+      },
+      "api": {
+        "folder": "api",
+        "dated": false,
+        "columns": [
+          "owner",
+          "last_reviewed"
+        ],
+        "about": "an API: endpoints and a link to the contract file"
+      },
+      "runbook": {
+        "folder": "runbooks",
+        "dated": false,
+        "columns": [
+          "owner",
+          "last_reviewed"
+        ],
+        "about": "how to handle an alert or an operation: exact commands"
+      }
+    }
+  },
+  "tools": {
+    "enabled": [
+      "claude"
+    ]
+  },
+  "models": {
+    "routing": "auto",
+    "phases": {
+      "discovery": "deep",
+      "requirement": "standard",
+      "spec": "deep",
+      "plan": "deep",
+      "breakdown": "deep",
+      "impl-plan": "deep",
+      "spike": "deep",
+      "implement": "standard",
+      "review": "deep",
+      "security": "deep",
+      "qa": "standard",
+      "release": "standard",
+      "delivery": "light",
+      "deploy": "standard",
+      "monitor": "light",
+      "outcome": "standard",
+      "retro": "standard"
+    },
+    "skills": {
+      "oomm-intake": "standard",
+      "oomm-status": "light",
+      "oomm-sync": "standard",
+      "oomm-knowledge": "standard",
+      "oomm-init": "standard"
+    },
+    "agents": {
+      "author": "deep",
+      "investigator": "deep",
+      "reviewer": "deep",
+      "security-reviewer": "deep",
+      "qa": "standard",
+      "runner": "light"
+    },
+    "effort": {
+      "deep": "high",
+      "standard": "medium",
+      "light": "low"
+    },
+    "tools": {
+      "claude": {
+        "deep": "opus",
+        "standard": "sonnet",
+        "light": "haiku"
+      },
+      "antigravity": {
+        "deep": "pro",
+        "standard": "",
+        "light": "flash"
+      },
+      "devin": {
+        "deep": "opus",
+        "standard": "sonnet",
+        "light": "swe"
+      },
+      "codex": {
+        "deep": "",
+        "standard": "",
+        "light": ""
+      },
+      "gemini": {
+        "deep": "",
+        "standard": "",
+        "light": ""
+      }
+    }
+  },
+  "updates": {
+    "check": true,
+    "source": "https://github.com/hemsingh81/oomm"
+  },
+  "dashboard": {
+    "pages": true
+  }
+}

@@ -1,0 +1,22 @@
+# Oomm pull request check for GitLab merge requests.
+# Use it from .gitlab-ci.yml with:   include: { local: .oomm/ci/examples/gitlab-ci.yml }
+# Make it required: Settings > Merge requests > "Pipelines must succeed".
+# The scripts and team roster come from the target branch, so a merge request can't change the rules
+# that judge it.
+oomm-check:
+  stage: test
+  image: debian:stable-slim
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: 0
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git jq >/dev/null
+  script:
+    - B="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - git fetch -q origin "+refs/heads/$B:refs/remotes/origin/$B"
+    - git worktree add -q /tmp/oomm-base "origin/$B"
+    - if [ ! -f /tmp/oomm-base/.oomm/ci/oomm-pr-status.sh ]; then echo "Oomm isn't on $B yet."; exit 0; fi
+    - export OOMM_ROOT="$CI_PROJECT_DIR" OOMM_BIN=/tmp/oomm-base/.oomm/oomm.sh OOMM_CONFIG=/tmp/oomm-base/.oomm/config.json
+    - export BASE_REF="$B" HEAD_REF="$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" PR_AUTHOR="$GITLAB_USER_LOGIN"
+    - bash /tmp/oomm-base/.oomm/ci/oomm-pr-status.sh

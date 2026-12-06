@@ -1,0 +1,21 @@
+# Oomm pull request check for Bitbucket Cloud. Merge the "pull-requests" section into your
+# bitbucket-pipelines.yml, then require a passing build in the branch restrictions (merge checks).
+# The scripts and team roster come from the target branch, so a pull request can't change the rules
+# that judge it.
+pipelines:
+  pull-requests:
+    '**':
+      - step:
+          name: Oomm process check
+          image: debian:stable-slim
+          clone:
+            depth: full
+          script:
+            - apt-get update -qq && apt-get install -y -qq git jq >/dev/null
+            - B="$BITBUCKET_PR_DESTINATION_BRANCH"
+            - git fetch -q origin "+refs/heads/$B:refs/remotes/origin/$B"
+            - git worktree add -q /tmp/oomm-base "origin/$B"
+            - if [ ! -f /tmp/oomm-base/.oomm/ci/oomm-pr-status.sh ]; then echo "Oomm isn't on $B yet."; exit 0; fi
+            - export OOMM_ROOT="$BITBUCKET_CLONE_DIR" OOMM_BIN=/tmp/oomm-base/.oomm/oomm.sh OOMM_CONFIG=/tmp/oomm-base/.oomm/config.json
+            - export BASE_REF="$B" HEAD_REF="$BITBUCKET_BRANCH"
+            - bash /tmp/oomm-base/.oomm/ci/oomm-pr-status.sh
