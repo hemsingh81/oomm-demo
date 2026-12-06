@@ -8,7 +8,7 @@ parent: none   # the initiative this belongs to, if any
 ticket: none   # its Jira / GitHub / Azure Boards ticket; set by oomm.sh new --ticket, import or tracker link
 requested_by: Dana Silva <dana@example.com>
 owner: Dana Silva <dana@example.com>   # who is driving it now
-waiting_on: qa   # who or what it is blocked on, e.g. "product-owner: approve spec"
+waiting_on: qa: verify the fix   # who or what it is blocked on, e.g. "product-owner: approve spec"
 created: 2026-12-06   # last activity = last row of log.md
 # Approvals. Recorded by .oomm/oomm.sh approve, which checks the approver's role.
 discovery_approved: false
@@ -42,7 +42,7 @@ expedite_confirmed_by:
 <!-- Rewritten (not appended) whenever someone stops working on this item. The next person,
      or the next AI session, starts here. -->
 - **State:** Phase qa since 2026-12-06. Last: Security: no findings.
-- **Next step:** <fill in before stopping>
+- **Next step:** Dana: finish QA against the bug's steps and the new tests.
 - **Open questions:** none
 - **Watch out for:** nothing yet
 
