@@ -5,7 +5,7 @@ import { createStore } from '../src/store.js';
 test('adds and lists to-dos', () => {
   const s = createStore();
   s.add({ title: 'Buy milk' });
-  assert.deepEqual(s.list(), [{ id: 1, title: 'Buy milk', done: false }]);
+  assert.deepEqual(s.list(), [{ id: 1, title: 'Buy milk', done: false, due: null }]);
 });
 
 test('filters by done', () => {
