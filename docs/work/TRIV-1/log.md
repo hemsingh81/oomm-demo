@@ -7,3 +7,4 @@ driver (see `.gitattributes`), so rows added on different branches never conflic
 |------|-------|------|-----|
 | 2026-12-06 | implement | Work item created (trivial). | Chen Wei <chen@example.com> |
 | 2026-12-06 | implement | Typo fixed. Next: review. | Chen Wei <chen@example.com> |
+| 2026-12-06 | review | Reviewed: approve. Next: release. | Ben Okafor <ben@example.com> |

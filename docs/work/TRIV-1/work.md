@@ -3,12 +3,12 @@ id: TRIV-1
 title: Fix a typo in the README
 tier: trivial   # one of the tiers enabled in .oomm/config.json
 branch: fix/readme-typo
-phase: review   # one of the tier's phases, or done
+phase: release   # one of the tier's phases, or done
 parent: none   # the initiative this belongs to, if any
 ticket: none   # its Jira / GitHub / Azure Boards ticket; set by oomm.sh new --ticket, import or tracker link
 requested_by: Chen Wei <chen@example.com>
 owner: Chen Wei <chen@example.com>   # who is driving it now
-waiting_on: developer   # who or what it is blocked on, e.g. "product-owner: approve spec"
+waiting_on: tech-lead   # who or what it is blocked on, e.g. "product-owner: approve spec"
 created: 2026-12-06   # last activity = last row of log.md
 # Approvals. Recorded by .oomm/oomm.sh approve, which checks the approver's role.
 discovery_approved: false
@@ -41,7 +41,7 @@ expedite_confirmed_by:
 ## Handoff
 <!-- Rewritten (not appended) whenever someone stops working on this item. The next person,
      or the next AI session, starts here. -->
-- **State:** Phase review since 2026-12-06. Last: Typo fixed.
+- **State:** Phase release since 2026-12-06. Last: Reviewed: approve.
 - **Next step:** <fill in before stopping>
 - **Open questions:** none
 - **Watch out for:** nothing yet
