@@ -11,3 +11,4 @@ driver (see `.gitattributes`), so rows added on different branches never conflic
 | 2026-12-06 | impl-plan | Approved by Chen Wei <chen@example.com>: "Small and clear, go.". Next: implement. | Chen Wei <chen@example.com> |
 | 2026-12-06 | implement | Fixed, test first. Next: review. | Chen Wei <chen@example.com> |
 | 2026-12-06 | review | Review: approve. Next: security. | Ben Okafor <ben@example.com> |
+| 2026-12-06 | security | Security: no findings. Next: qa. | Ben Okafor <ben@example.com> |
