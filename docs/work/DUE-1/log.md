@@ -8,3 +8,4 @@ driver (see `.gitattributes`), so rows added on different branches never conflic
 | 2026-12-06 | requirement | Work item created (feature). | Asha Rao <asha@example.com> |
 | 2026-12-06 | requirement | Request written down with Asha. Next: spec. | Asha Rao <asha@example.com> |
 | 2026-12-06 | spec | Approved by Asha Rao <asha@example.com>: "Yes, that's what customers asked for. Approved.". Next: plan. | Asha Rao <asha@example.com> |
+| 2026-12-06 | plan | Approved by Ben Okafor <ben@example.com>: "Plan is good: compute overdue on read.". Next: impl-plan. | Ben Okafor <ben@example.com> |
