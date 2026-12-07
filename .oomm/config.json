@@ -414,5 +414,9 @@
   },
   "dashboard": {
     "pages": true
+  },
+  "notify": {
+    "digest": true,
+    "changes": true
   }
 }
