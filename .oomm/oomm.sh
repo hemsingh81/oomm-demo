@@ -1175,6 +1175,14 @@ Finding work
   find <words or id>                           match work items on every branch by id or title words
   status [--fetch] [--all] [--due] [<id>]      team board; one item's details; or what needs attention
   status --html <file> [--fetch] [--all]       the board as one web page for people without a terminal
+  metrics [--days N|--since <date>] [--json]   delivery metrics: cycle time, waiting for approval, time per
+                                               stage, reopened work (from every item's log, on every branch)
+  audit [<id>…] [--since <date>] [--until <date>] [--md|--csv|--json]
+                                               every approval, expedite, reopen and kind change: who, when,
+                                               their words, who recorded it (for compliance)
+  notify digest|changed <ref>|item <id>|test [--dry-run]
+                                               post what waits on whom to Slack / Teams (OOMM_SLACK_WEBHOOK,
+                                               OOMM_TEAMS_WEBHOOK); GitHub runs it daily and on each push
   items --refresh                              rebuild the cache the prompt hook uses to recognise names
   whoami                                       who git says you are, and your roles
 
@@ -1261,6 +1269,10 @@ case "$cmd" in
   check) cmd_check ;;
   pack) cmd_pack "$@" ;;
   setup) cmd_setup "$@" ;;
+  metrics | audit) # shellcheck source=reports.sh
+    . "$(dirname "$0")/reports.sh"; "cmd_$cmd" "$@" ;;
+  notify) # shellcheck source=notify.sh
+    . "$(dirname "$0")/notify.sh"; cmd_notify "$@" ;;
   init) # shellcheck source=init.sh
     . "$(dirname "$0")/init.sh"; cmd_init "$@" ;;
   doctor) cmd_doctor ;;

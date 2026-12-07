@@ -1,6 +1,6 @@
 ---
 name: oomm-status
-description: Reserved command "oomm-status" (also "/oomm-status", "oomm status"). The team board - every work item across all branches with its stage, owner and what it's waiting on, what needs the person at the keyboard, what is overdue, and the state of the knowledge base. Also use when someone asks "what's the team working on?", "what needs me?", "what's waiting for me?", "where is X?", "status of ABC-12", "what needs attention?", "anything overdue?", or wants to pick up or take over someone else's work.
+description: Reserved command "oomm-status" (also "/oomm-status", "oomm status"). The team board - every work item across all branches with its stage, owner and what it's waiting on, what needs the person at the keyboard, what is overdue, and the state of the knowledge base. Also use when someone asks "what's the team working on?", "what needs me?", "what's waiting for me?", "where is X?", "status of ABC-12", "what needs attention?", "anything overdue?", or wants to pick up or take over someone else's work, or asks for delivery metrics ("how long do approvals take?", "what's our cycle time?") or an approvals audit ("who approved what?", "export the approvals for the auditors").
 ---
 
 # oomm-status: the team board
@@ -9,6 +9,13 @@ description: Reserved command "oomm-status" (also "/oomm-status", "oomm status")
    `--fetch` and say the board may be out of date). For one item: `oomm.sh status <id>`; if the user
    named it in words, `oomm.sh find <words>` first. For only what's overdue: `oomm.sh status --due`.
    For a page to share with people who don't use a terminal: `oomm.sh status --html <file>`.
+   **Metrics:** for "how long do approvals take?", "cycle time", "where does work wait?" or "how often do we
+   reopen work?", run `oomm.sh metrics` (`--days N` or `--since YYYY-MM-DD` for another period) and show
+   its tables, then point out the one or two stages where work waits longest. Don't rank people.
+   **Audit:** for "who approved what?" or a compliance export, run `oomm.sh audit` (item ids, `--since`,
+   `--until`; `--csv > file` for a spreadsheet) and show or save it. It's read-only.
+   **Slack or Teams:** to tell people now, `oomm.sh notify item <id>` posts one item, if the person has
+   `OOMM_SLACK_WEBHOOK` or `OOMM_TEAMS_WEBHOOK` set (setup: SETUP.md, *Slack and Teams messages*).
 2. Present it, most useful first:
    - **Needs you:** items waiting on the person at the keyboard or one of their roles
      (`oomm.sh whoami`), with the action needed ("approve the spec of ABC-12: docs/work/ABC-12/spec.md").
