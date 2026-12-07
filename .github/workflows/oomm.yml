@@ -12,6 +12,9 @@
 #    with the workflow's own token don't trigger workflows), so the check reflects the approval.
 #  - Every weekday morning, an issue "Oomm: work needing attention" lists overdue follow-ups
 #    (deployments not confirmed, watch windows over, items waiting for days).
+#  - With a Slack or Teams webhook (repository secrets OOMM_SLACK_WEBHOOK, OOMM_TEAMS_WEBHOOK), that
+#    morning list is also posted there, and each push to a pull request posts who its work now waits on
+#    and what was approved.
 #  - At the same time, the team dashboard (one web page of the board) is built and kept as a download;
 #    with "dashboard": {"pages": true} in config.json it is also published to GitHub Pages.
 #
@@ -92,6 +95,24 @@ jobs:
         run: |
           if [ ! -f base/.oomm/ci/oomm-pr-status.sh ]; then echo "Oomm isn't on the default branch yet: nothing to check."; exit 0; fi
           bash base/.oomm/ci/oomm-pr-status.sh
+      # Slack / Teams: who the pushed work now waits on, and what was approved (secrets OOMM_SLACK_WEBHOOK,
+      # OOMM_TEAMS_WEBHOOK; without them nothing is posted). Runs even when the check above fails.
+      - name: Tell the team what changed
+        if: always() && github.event_name == 'pull_request'
+        env:
+          OOMM_SLACK_WEBHOOK: ${{ secrets.OOMM_SLACK_WEBHOOK }}
+          OOMM_TEAMS_WEBHOOK: ${{ secrets.OOMM_TEAMS_WEBHOOK }}
+          BEFORE: ${{ github.event.action == 'synchronize' && github.event.before || '' }}
+          BASE_REF: ${{ steps.pr.outputs.base }}
+          OOMM_ROOT: ${{ github.workspace }}/pr
+          OOMM_CONFIG: ${{ github.workspace }}/base/.oomm/config.json
+        run: |
+          [ -f base/.oomm/notify.sh ] || exit 0
+          [ -n "$OOMM_SLACK_WEBHOOK$OOMM_TEAMS_WEBHOOK" ] || { echo "No Slack or Teams webhook secret: nothing to post."; exit 0; }
+          ref=$BEFORE
+          [ -n "$ref" ] || ref=$(git -C pr merge-base HEAD "origin/$BASE_REF" 2>/dev/null)
+          [ -n "$ref" ] || exit 0
+          bash base/.oomm/oomm.sh notify changed "$ref" || true
 
   pr-command:
     if: >-
@@ -165,6 +186,14 @@ jobs:
           OOMM_ROOT: ${{ github.workspace }}
           OOMM_BIN: ${{ github.workspace }}/.oomm/oomm.sh
         run: bash .oomm/ci/oomm-due.sh
+      - name: Tell the team what's waiting (Slack / Teams)
+        env:
+          OOMM_SLACK_WEBHOOK: ${{ secrets.OOMM_SLACK_WEBHOOK }}
+          OOMM_TEAMS_WEBHOOK: ${{ secrets.OOMM_TEAMS_WEBHOOK }}
+        run: |
+          [ -f .oomm/notify.sh ] || exit 0
+          [ -n "$OOMM_SLACK_WEBHOOK$OOMM_TEAMS_WEBHOOK" ] || { echo "No Slack or Teams webhook secret: nothing to post."; exit 0; }
+          bash .oomm/oomm.sh notify digest || true
 
   # The team dashboard: the board as one web page (oomm.sh status --html), for people without a terminal.
   # It is kept with each run as the "oomm-dashboard" download, which only people who can see the
