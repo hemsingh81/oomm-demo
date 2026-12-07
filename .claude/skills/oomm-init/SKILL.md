@@ -23,6 +23,13 @@ The whole first run should take the user a few minutes.
 - Never ask what the repository already tells you; show it and ask for confirmation instead.
 - Explain a term in a few words the first time you use it (for example "gate = waits for an approval").
 - Keep a running summary; don't make the user repeat anything.
+- **The same questions as the terminal wizard.** `.oomm/init-questions.json` holds the questions that
+  `bash .oomm/oomm.sh init` asks in a terminal: for each one its options, the recommended answer (`default`,
+  a jq expression over `{c: config.json, d: what was detected}`) and the change it makes to config.json
+  (`apply`, a jq filter with `$v` = the answer). Where a question below is in that file, use its options and
+  make the same change, so a project ends up the same whichever way it was set up. The sections below add
+  what only you can do: drafting a description from the README, choosing single stages, approvers,
+  commands, code owners and the knowledge base.
 
 ## 0. Prepare (no questions yet)
 1. Read `.oomm/config.json` and run `.oomm/oomm.sh validate`. Run
