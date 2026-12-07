@@ -1216,6 +1216,8 @@ For any AI tool (and people)
   pack [<id>] [--phase <phase>]                a self-contained brief for chat assistants with no repo access
 
 Setup
+  init [--defaults] [--section <id>]…          set up or change the process in the terminal: asks the
+       [--set <question>=<answer>]…            questions oomm-init asks (.oomm/init-questions.json)
   setup [--tools <list>|all]                   per clone: git hooks, AI tool files, then doctor
   doctor                                       check prerequisites, git hooks and tool files
   version                                      the installed version of Oomm
@@ -1259,6 +1261,8 @@ case "$cmd" in
   check) cmd_check ;;
   pack) cmd_pack "$@" ;;
   setup) cmd_setup "$@" ;;
+  init) # shellcheck source=init.sh
+    . "$(dirname "$0")/init.sh"; cmd_init "$@" ;;
   doctor) cmd_doctor ;;
   version) echo "Oomm v$(oomm_version)" ;;
   process) cmd_process ;;
