@@ -3,6 +3,8 @@
 #
 #   ./install.sh <path-to-repo> [--tools claude,copilot,cursor,codex,gemini,antigravity,devin,kiro|all]
 #   ./install.sh <path-to-repo> --upgrade        # newer engine, skills and templates; keeps your config and docs
+# A first install at a terminal offers to set up the process (oomm.sh init). --init asks its questions
+# even without a terminal (answers from standard input), --no-init never asks.
 #
 # Without cloning, from inside your repository (OOMM_VERSION=v1.2.3 pins a release; default: the latest):
 #   curl -fsSL https://raw.githubusercontent.com/hemsingh81/oomm/main/install.sh | bash -s -- . [--tools …]
@@ -74,18 +76,20 @@ if [ ! -f "$SRC/.oomm/oomm.sh" ]; then
   fi
   rm -rf "$tmp"; exit $rc
 fi
-target="" tools="" upgrade=false
+target="" tools="" upgrade=false init=ask
 while [ $# -gt 0 ]; do
   case "$1" in
     --tools) tools=${2:-}; shift 2 ;;
     --tools=*) tools=${1#--tools=}; shift ;;
     --upgrade) upgrade=true; shift ;;
-    -h | --help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --init) init=yes; shift ;;
+    --no-init) init=no; shift ;;
+    -h | --help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) target=$1; shift ;;
   esac
 done
-[ -n "$target" ] || die "usage: install.sh <path-to-repo> [--tools <list>|all] [--upgrade]"
+[ -n "$target" ] || die "usage: install.sh <path-to-repo> [--tools <list>|all] [--upgrade] [--init|--no-init]"
 [ -d "$target" ] || die "$target is not a directory"
 command -v git >/dev/null || die "git is required"
 command -v jq >/dev/null || die "jq is required: macOS 'brew install jq', Debian/Ubuntu 'sudo apt install jq', Windows 'winget install jqlang.jq'"
@@ -212,12 +216,40 @@ if $upgrade; then
   printf 'Each teammate gets them with their next pull.\n'
   exit $status
 fi
-cat <<EOF
+
+# The process setup. The settings belong to the repository, so only a project that isn't set up yet is
+# offered it, and only when someone is at a terminal (never in CI or a pipe): --init runs it anyway
+# (answers from standard input; at its end, the recommended ones), --no-init never.
+initialized=$(jq -r '.initialized' .oomm/config.json 2>/dev/null)
+if [ "$init" = ask ] && [ "$initialized" != true ] && [ -t 0 ] && [ -t 1 ]; then
+  printf '\nSet up the process now, in this terminal? A few questions, each with a recommended answer. [Y/n] '
+  read -r a || a=n
+  case $a in [nN]*) init=no ;; *) init=yes ;; esac
+fi
+if [ "$init" = yes ]; then
+  echo
+  bash .oomm/oomm.sh init && initialized=true
+fi
+
+if [ "$initialized" = true ]; then
+  cat <<EOF
 
 Next steps
-  1. Open the repository in your AI tool and type  oomm-init  (or just ask for work: it sets itself up).
+  1. Commit everything together:  git add -A && git commit -m "Adopt the Oomm development process"
+  2. Each teammate, once in their clone:  bash .oomm/oomm.sh setup
+  3. Open the repository in your AI tool and ask for work in your own words.
+  Change the setup any time:  bash .oomm/oomm.sh init, or type  oomm-init  in your AI tool.
+  Which files each tool uses, and what works where: .oomm/TOOLS.md
+EOF
+else
+  cat <<EOF
+
+Next steps
+  1. Set up the process:  bash .oomm/oomm.sh init  in a terminal, or type  oomm-init  in your AI tool
+     (or just ask for work: it sets itself up with recommended settings).
   2. Commit everything Oomm added, together:  git add -A && git commit -m "Adopt the Oomm development process"
   3. Each teammate, once in their clone:  bash .oomm/oomm.sh setup
   Which files each tool uses, and what works where: .oomm/TOOLS.md
 EOF
+fi
 exit $status

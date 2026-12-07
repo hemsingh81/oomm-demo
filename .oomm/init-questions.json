@@ -1,0 +1,232 @@
+{
+  "about": "The setup questions, shared by 'oomm.sh init' (the terminal wizard) and the oomm-init skill. Each question is asked in this order when its section is chosen ('fast' marks the fast path) and 'when' is true. 'when' and 'default' are jq expressions over {c: config.json, d: what was detected}; 'apply' is a jq filter over config.json with $v (the answer) and $p (the presets in .oomm/presets/).",
+  "sections": [
+    {"id": "project", "label": "Project details"},
+    {"id": "process", "label": "Stages and approvals"},
+    {"id": "team", "label": "Team and approvers"},
+    {"id": "delivery", "label": "Commits, release and AI permissions"},
+    {"id": "integrations", "label": "AI tools, models and tracker"}
+  ],
+  "questions": [
+    {
+      "id": "name", "section": "project", "type": "text",
+      "ask": "Project name",
+      "default": "if (.c.project.name // \"\") != \"\" then .c.project.name else .d.name end",
+      "apply": ".project.name = $v"
+    },
+    {
+      "id": "description", "section": "project", "fast": true, "type": "text",
+      "ask": "Describe the project in one sentence",
+      "about": "It goes at the top of AGENTS.md, so every AI tool knows what the project is.",
+      "default": "if (.c.project.description // \"\") != \"\" then .c.project.description else .d.description end",
+      "apply": ".project.description = $v"
+    },
+    {
+      "id": "type", "section": "project", "type": "choice",
+      "ask": "What kind of project is it?",
+      "options": [
+        {"value": "web application", "label": "Web application"},
+        {"value": "api", "label": "API or backend service"},
+        {"value": "mobile", "label": "Mobile app"},
+        {"value": "library", "label": "Library, data or infrastructure"}
+      ],
+      "default": "if (.c.project.type // \"\") != \"\" then .c.project.type else .d.type end",
+      "apply": ".project.type = $v"
+    },
+    {
+      "id": "codebase", "section": "project", "type": "choice",
+      "ask": "Is there code already?",
+      "options": [
+        {"value": "existing", "label": "Existing code"},
+        {"value": "new", "label": "New project"}
+      ],
+      "default": "if .c.initialized == true then .c.project.codebase else .d.codebase end",
+      "apply": ".project.codebase = $v"
+    },
+    {
+      "id": "preset", "section": "process", "type": "choice",
+      "ask": "Which process?",
+      "about": "Each kind of work (feature, bug, hotfix…) goes through stages; some stages wait for an approval. To turn single stages on or off, use oomm-init stages in your AI tool.",
+      "options": [
+        {"value": "standard", "label": "Standard", "about": "the full lifecycle; approvals for spec, plan, implementation plan and release"},
+        {"value": "lightweight", "label": "Lightweight", "about": "small teams and early products; fewer stages and approvals"},
+        {"value": "strict", "label": "Strict", "about": "regulated or high-risk systems; QA sign-off, approvals only by pull request comment"}
+      ],
+      "default": "if (.c.process.preset // \"\") | IN(\"standard\", \"lightweight\", \"strict\") then .c.process.preset elif .d.codebase == \"new\" and (.d.people | length) <= 2 then \"lightweight\" else \"standard\" end",
+      "apply": ".process.preset = $v | .process.tiers = $p[$v].tiers | .process.gates = $p[$v].gates | .process.expedite_tiers = ($p[$v].expedite_tiers // []) | .process.approvals_via_pr = ($p[$v].approvals_via_pr // false) | .process.require_distinct_approver = ($p[$v].require_distinct_approver // false)"
+    },
+    {
+      "id": "mode", "section": "team", "fast": true, "type": "choice",
+      "ask": "Who uses this repository?",
+      "options": [
+        {"value": "solo", "label": "Just me", "about": "anyone at the keyboard can approve"},
+        {"value": "team", "label": "A team", "about": "roles decide who may approve each stage"}
+      ],
+      "default": "if .c.initialized == true then .c.team.mode elif (.d.people | length) > 1 then \"team\" else \"solo\" end",
+      "apply": ".team.mode = $v | if $v == \"solo\" then .team.members = [] else . end"
+    },
+    {
+      "id": "roles", "section": "team", "fast": true, "type": "multi",
+      "when": ".c.team.mode == \"team\"",
+      "ask": "Which roles does the team have? (tech lead and developer are always included)",
+      "options": [
+        {"value": "product-owner", "label": "Product owner"},
+        {"value": "business-analyst", "label": "Business analyst"},
+        {"value": "qa", "label": "QA"},
+        {"value": "devops", "label": "DevOps or platform"}
+      ],
+      "default": "[.c.team.roles[] | select(IN(\"product-owner\", \"business-analyst\", \"qa\", \"devops\"))]",
+      "apply": "def stand_in: {\"product-owner\": \"tech-lead\", \"business-analyst\": \"product-owner\", \"qa\": \"developer\", \"devops\": \"developer\"}; (([\"product-owner\", \"business-analyst\", \"tech-lead\", \"developer\", \"qa\", \"devops\"]) | map(select(. as $r | IN(\"tech-lead\", \"developer\") or ($v | index($r))))) as $keep | def fix: until(. as $r | $keep | index($r); stand_in[.] // \"tech-lead\"); .team.roles = $keep | .team.approvers |= map_values(map(fix) | unique) | .team.phase_owners |= map_values(fix) | .team.members |= map(.roles |= (map(fix) | unique))"
+    },
+    {
+      "id": "members", "section": "team", "fast": true, "type": "members",
+      "when": ".c.team.mode == \"team\"",
+      "ask": "Team members and their roles",
+      "about": "Each person's email must match their git user.email: that's how Oomm knows who is at the keyboard. The GitHub handle (optional) lets them approve with /oomm approve comments.",
+      "default": "if (.c.team.members | length) > 0 then .c.team.members else .c.team.roles as $r | [.d.me | select(.email != \"\") | . + {github: \"\", roles: $r}] end",
+      "apply": ".team.members = $v"
+    },
+    {
+      "id": "who_commits", "section": "delivery", "type": "choice",
+      "ask": "Who commits?",
+      "options": [
+        {"value": "developer", "label": "The developer commits and pushes; the AI never does"},
+        {"value": "ai-commits", "label": "The AI commits, the developer pushes"},
+        {"value": "ai-prs", "label": "The AI commits and opens pull requests"}
+      ],
+      "default": "if .c.source_control.ai_may_open_pr then \"ai-prs\" elif .c.source_control.ai_may_commit then \"ai-commits\" else \"developer\" end",
+      "apply": ".source_control.ai_may_commit = ($v != \"developer\") | .source_control.ai_may_open_pr = ($v == \"ai-prs\")"
+    },
+    {
+      "id": "release_model", "section": "delivery", "type": "choice",
+      "ask": "How do you release?",
+      "options": [
+        {"value": "continuous", "label": "Continuous: every merge deploys"},
+        {"value": "release train", "label": "A release train every few weeks"},
+        {"value": "manual", "label": "Manual releases"}
+      ],
+      "default": "if (.c.release.model // \"\") != \"\" then .c.release.model else \"continuous\" end",
+      "apply": ".release.model = $v"
+    },
+    {
+      "id": "ai_may_deploy", "section": "delivery", "type": "choice",
+      "ask": "May the AI deploy?",
+      "options": [
+        {"value": "never", "label": "Never: people and the pipeline deploy"},
+        {"value": "nonprod", "label": "Non-production only, with a yes each time"},
+        {"value": "any", "label": "Any environment, with a yes each time"}
+      ],
+      "default": "(.c.release.ai_may_deploy // []) as $a | if ($a | length) == 0 then \"never\" elif ($a | any(IN(\"prod\", \"production\"))) then \"any\" else \"nonprod\" end",
+      "apply": ".release.ai_may_deploy = (if $v == \"never\" then [] elif $v == \"nonprod\" then [.release.environments[] | select(IN(\"prod\", \"production\") | not)] else .release.environments end)"
+    },
+    {
+      "id": "records", "section": "delivery", "type": "choice",
+      "ask": "Deploy, monitor and retro notes are written after a branch is merged. Where do they go?",
+      "options": [
+        {"value": false, "label": "A small pull request each time", "about": "for a protected default branch"},
+        {"value": true, "label": "Straight to the default branch"}
+      ],
+      "default": ".c.source_control.records_direct_to_default // false",
+      "apply": ".source_control.records_direct_to_default = $v"
+    },
+    {
+      "id": "approvals_via_pr", "section": "delivery", "type": "choice",
+      "when": ".d.github and .c.team.mode == \"team\"",
+      "ask": "Where may approvals be recorded?",
+      "options": [
+        {"value": false, "label": "In the AI tool or by a pull request comment", "about": "approvers needn't use GitHub"},
+        {"value": true, "label": "Only by /oomm approve comments on the pull request", "about": "the strictest: every approval comes from the approver's own GitHub account"}
+      ],
+      "default": ".c.process.approvals_via_pr // false",
+      "apply": ".process.approvals_via_pr = $v"
+    },
+    {
+      "id": "distinct_approver", "section": "delivery", "type": "choice",
+      "when": ".c.team.mode == \"team\"",
+      "ask": "May the author of a document approve it?",
+      "options": [
+        {"value": false, "label": "Yes", "about": "fine for small teams"},
+        {"value": true, "label": "No, someone else must", "about": "needs two people who may approve each stage"}
+      ],
+      "default": ".c.process.require_distinct_approver // false",
+      "apply": ".process.require_distinct_approver = $v"
+    },
+    {
+      "id": "signed_approvals", "section": "delivery", "type": "choice",
+      "when": ".c.team.mode == \"team\" and (.c.process.approvals_via_pr | not)",
+      "ask": "Must approvers sign the commits that record their approvals?",
+      "options": [
+        {"value": false, "label": "No", "about": "right for most teams"},
+        {"value": true, "label": "Yes, with their own SSH or GPG key", "about": "for audited work: a typed name can be faked, a signature can't"}
+      ],
+      "default": ".c.process.require_signed_approvals // false",
+      "apply": ".process.require_signed_approvals = $v"
+    },
+    {
+      "id": "coverage_min", "section": "delivery", "type": "choice",
+      "ask": "Minimum test coverage?",
+      "options": [
+        {"value": 80, "label": "80%"},
+        {"value": 70, "label": "70%"},
+        {"value": 90, "label": "90%"},
+        {"value": 0, "label": "No minimum"}
+      ],
+      "default": "if .c.initialized == true then .c.commands.coverage_min else 80 end",
+      "apply": ".commands.coverage_min = $v"
+    },
+    {
+      "id": "tools", "section": "integrations", "fast": true, "type": "multi",
+      "ask": "Which AI tools does your team use? (Junie, Zed, Cline and similar need nothing: they read AGENTS.md)",
+      "options": [
+        {"value": "claude", "label": "Claude Code"},
+        {"value": "copilot", "label": "GitHub Copilot"},
+        {"value": "cursor", "label": "Cursor"},
+        {"value": "codex", "label": "OpenAI Codex"},
+        {"value": "gemini", "label": "Gemini CLI"},
+        {"value": "antigravity", "label": "Antigravity"},
+        {"value": "devin", "label": "Devin or Windsurf"},
+        {"value": "kiro", "label": "Kiro"}
+      ],
+      "default": "if .c.initialized != true and (.d.tools | length) > 0 then .d.tools else .c.tools.enabled end",
+      "apply": ".tools.enabled = $v"
+    },
+    {
+      "id": "routing", "section": "integrations", "type": "choice",
+      "ask": "How should Oomm choose models?",
+      "options": [
+        {"value": "auto", "label": "Automatically", "about": "deep and light work go to subagents on those models"},
+        {"value": "advise", "label": "Hints only", "about": "say when a stage needs a stronger model"},
+        {"value": "off", "label": "Off", "about": "always the session's model"}
+      ],
+      "default": ".c.models.routing // \"auto\"",
+      "apply": ".models.routing = $v"
+    },
+    {
+      "id": "tracker", "section": "integrations", "type": "choice",
+      "ask": "Which tracker do you use?",
+      "about": "Tokens never go in config.json: each person sets JIRA_API_TOKEN, GH_TOKEN or AZURE_DEVOPS_PAT in their own environment.",
+      "options": [
+        {"value": "none", "label": "None"},
+        {"value": "jira", "label": "Jira"},
+        {"value": "github", "label": "GitHub Issues"},
+        {"value": "azure", "label": "Azure Boards"}
+      ],
+      "default": ".c.tracker.type // \"none\"",
+      "apply": ".tracker.type = $v"
+    },
+    {
+      "id": "tracker_url", "section": "integrations", "type": "text",
+      "when": ".c.tracker.type | IN(\"jira\", \"azure\")",
+      "ask": "Tracker address (Jira: https://<you>.atlassian.net, Azure: https://dev.azure.com/<org>)",
+      "default": ".c.tracker.url // \"\"",
+      "apply": ".tracker.url = $v"
+    },
+    {
+      "id": "tracker_key", "section": "integrations", "type": "text",
+      "when": ".c.tracker.type | IN(\"jira\", \"azure\", \"github\")",
+      "ask": "Project key (Jira: ABC; Azure: the project name; GitHub: owner/repo, empty for this repository)",
+      "default": ".c.tracker.project_key // \"\"",
+      "apply": ".tracker.project_key = $v"
+    }
+  ]
+}
