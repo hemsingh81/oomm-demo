@@ -8,7 +8,9 @@ export function createStore() {
       return done === undefined ? all : all.filter((t) => t.done === done);
     },
     add({ title }) {
-      const todo = { id: next++, title: String(title ?? ''), done: false };
+      const clean = String(title ?? '').trim();
+      if (!clean) return { error: 'title is required' };
+      const todo = { id: next++, title: clean, done: false };
       todos.set(todo.id, todo);
       return todo;
     },
