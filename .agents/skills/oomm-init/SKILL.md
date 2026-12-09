@@ -176,7 +176,7 @@ and a check of what their tool needs).
 
 ## 4c. Models (one AskUserQuestion call; `oomm-init models` jumps here)
 Oomm runs deep work (specs, plans, hard debugging, reviews) on the strongest model, code on a standard
-one, and mechanical runs on a light one (*Models* in `AGENTS.md`). Show `bash .oomm/oomm.sh models` (the
+one, and mechanical runs on a light one (*Models* in `.oomm/PROCESS.md`). Show `bash .oomm/oomm.sh models` (the
 model per class for each enabled tool) and ask:
 - **How should Oomm choose models?** Automatically: subagents on the deep and light models, the session
   on the standard one (Recommended) / Hints only: tell the person when a phase needs a stronger model /
@@ -275,7 +275,7 @@ Also confirm the default branch, branch naming (`feature/<id>`, …) and environ
    doesn't exist): what changed in the process and why, so the team knows.
 6. Show a summary: the phases per kind of work (gates ⛔), the team and approvers, and what was
    written.
-7. Show the **quick start** card from `AGENTS.md`, picking the lines for the roles this team has.
+7. Show the **quick start** card from `.oomm/PROCESS.md`, picking the lines for the roles this team has.
 8. Run `bash .oomm/oomm.sh tools sync` and `bash .oomm/oomm.sh setup` (git hook for this clone).
 9. Tell the user which files to commit together (`AGENTS.md`, `.oomm/`, `.agents/`, `docs/`,
    `.gitattributes`, the enabled tools' files that `tools list` shows, `.github/workflows/oomm.yml` if kept,

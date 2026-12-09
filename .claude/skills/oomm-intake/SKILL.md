@@ -76,7 +76,7 @@ It fills in the branch, owner, dates and first phase, and prints the stages and 
 - Record anything already decided in the conversation in *Context and decisions* in `work.md`.
 - Write the *Handoff* (the engine leaves a placeholder; the stop hook and `oomm.sh check` insist).
 - **Emergency:** if it's a hotfix and an approver says to fix now and document after, run
-  `oomm.sh expedite <id> "<reason>" --quote "<their words>"` (see *Expedite* in `AGENTS.md`).
+  `oomm.sh expedite <id> "<reason>" --quote "<their words>"` (see *Expedite* in `.oomm/PROCESS.md`).
 
 ## 7. Make it visible
 Tell the user to push the branch now, and suggest a draft pull request: the team board and the PR

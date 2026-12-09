@@ -143,7 +143,7 @@ generate_all() {
     for n in $(skill_names); do
       d="$ROOT/.agents/skills/$n"
       # model and effort apply when someone types /<skill>; Claude keeps the session's model when it
-      # loads a skill itself, which is why deep work is also handed to subagents (AGENTS.md, Models).
+      # loads a skill itself, which is why deep work is also handed to subagents (.oomm/PROCESS.md, Models).
       with_note_after_fm "$d/SKILL.md" "<!-- $GEN_NOTE from .agents/skills/$n/SKILL.md. Edit that file, then run the sync. -->" \
         "$(model_fm claude "$(class_of_skill "$n")")" | gen_file ".claude/skills/$n/SKILL.md"
       for f in "$d"/*; do
@@ -593,6 +593,12 @@ cmd_pack() {
   echo "## How the project works (AGENTS.md)"
   echo
   sed -e '/^<!-- oomm:/d' "$ROOT/AGENTS.md"
+  if [ -f "$ROOT/.oomm/PROCESS.md" ]; then   # AGENTS.md and the skills point to its sections
+    echo
+    echo "## Process reference (.oomm/PROCESS.md)"
+    echo
+    sed -e '1d' -e 's/^## /### /' "$ROOT/.oomm/PROCESS.md"
+  fi
   if [ -n "$phase" ] && [ "$phase" != done ]; then
     skill=$(skill_of "$phase"); out=$(output_of "$phase")
     echo

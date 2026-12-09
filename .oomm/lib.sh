@@ -2,6 +2,13 @@
 # Oomm shared helpers. Sourced by the hooks and by oomm.sh; not run directly.
 # Needs bash 3.2+ (macOS default), git, jq and awk. No associative arrays.
 
+# File names from git as they are, not quoted ("docs/caf\303\251.md"), for every git call below (git 2.31+;
+# added to any GIT_CONFIG_* settings already passed in, once).
+case " ${GIT_CONFIG_KEY_0:-} ${GIT_CONFIG_KEY_1:-} ${GIT_CONFIG_KEY_2:-} " in *" core.quotePath "*) ;; *)
+  _n=${GIT_CONFIG_COUNT:-0}
+  export "GIT_CONFIG_KEY_$_n=core.quotePath" "GIT_CONFIG_VALUE_$_n=false" GIT_CONFIG_COUNT=$((_n + 1)) ;;
+esac
+
 # Project root. OOMM_ROOT (set by the hook adapter and CI) wins; then the agent's project dir (Claude Code
 # sets CLAUDE_PROJECT_DIR; some tools set it to the working directory, so resolve it to the git top level).
 ROOT="${OOMM_ROOT:-}"
@@ -421,6 +428,20 @@ match_score() {
   echo "$s"
 }
 
+# uncommitted_code -> changed, staged or new files outside the always-editable paths, one per line
+uncommitted_code() {
+  git -C "$ROOT" rev-parse --verify -q HEAD >/dev/null 2>&1 || return 0
+  { git -C "$ROOT" -c core.quotePath=false diff --name-only HEAD 2>/dev/null
+    git -C "$ROOT" -c core.quotePath=false ls-files -o --exclude-standard 2>/dev/null; } |
+    grep -vE "$EXEMPT_REGEX" | sed '/^$/d' | sort -u
+}
+# uncommitted_message FILES WHAT -> why WHAT waits for these files
+uncommitted_message() {
+  local n; n=$(wc -l <<<"$1" | tr -d ' ')
+  printf 'commit the code first (or remove or git-ignore what is not part of it): %s freezes the code as committed, and the commit hook refuses code after it. Uncommitted: %s%s' \
+    "$2" "$(head -n 3 <<<"$1" | tr '\n' ' ' | sed 's/ $//')" "$( [ "$n" -gt 3 ] && echo " +$((n - 3)) more")"
+}
+
 # ---------- may the assistant change this file now? ----------
 # edit_allowed RELPATH -> returns 0 if allowed; otherwise prints the reasons and returns 1.
 # Shared by the Edit/Write hook and the Bash hook so both apply the same rules.
@@ -433,6 +454,19 @@ edit_allowed() {
   branch=$(current_branch)
   items=$(work_items)
   if [ -z "$items" ]; then
+    items=$(work_items all)
+    if [ -n "$items" ]; then   # every item on the branch is done: say so, not "no work item"
+      while IFS= read -r f; do
+        name=$(fm "$f" id); phases=$(tier_phases "$(fm "$f" tier)")
+        if gate_of release >/dev/null && in_list release "$phases" && [ "$(fm "$f" release_approved)" = "true" ]; then
+          reasons+="- $name is done and its release was approved, so the code is frozen. To change it: .oomm/oomm.sh reset $name implement \"<reason>\", tell the user why, and go back through review."$'\n'
+        else
+          reasons+="- $name is done. To change its code, reopen it (.oomm/oomm.sh reset $name <phase> \"<reason>\") or start a new work item (oomm-intake)."$'\n'
+        fi
+      done <<<"$items"
+      printf '%s' "$reasons"
+      return 1
+    fi
     echo "No active work item for branch '${branch:-<detached HEAD>}'. Find or start one first (oomm-intake; it runs .oomm/oomm.sh find, then new or adopt). The knowledge base under docs/ can be edited without one."
     return 1
   fi

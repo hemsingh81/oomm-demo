@@ -7,7 +7,7 @@ description: Oomm spike phase. Use when someone says "can we…?", "is it possib
 
 A spike produces **knowledge, not shippable code**.
 
-**Drafting on the deep model** (*Models* in `AGENTS.md`): the investigating and prototyping are yours;
+**Drafting on the deep model** (*Models* in `.oomm/PROCESS.md`): the investigating and prototyping are yours;
 record the evidence as you go (pasted output, measurements) in the item folder. Then, where your tool has
 subagents, have `author` write `spike.md` (give it `docs/work/<id>/` and `spike`), check it against this
 skill and present it. Without subagents, write it yourself.

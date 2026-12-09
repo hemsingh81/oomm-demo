@@ -24,7 +24,9 @@ hook enforces it) until `oomm.sh reset <id> implement` reopens it.
    window (`release.watch_window`); the PR description, linking the work item folder.
 4. **CI:** if a PR exists and `gh` (or the host's CLI) is available, paste its check status. Commit,
    push or open a PR only if the config allows it or the user asks.
-5. **Gate.** Show the DoD result, docs updated, rollout and rollback, risks.
+5. **Gate.** Commit the code first (or tell the user to): the release approval freezes the code as
+   committed, and `approve` refuses while code is uncommitted. Show the DoD result, docs updated,
+   rollout and rollback, risks.
    `oomm.sh wait <id> "<approver roles>: approve release"` and **stop**. Approvers can also comment
    `/oomm approve release` on the pull request (the Oomm workflow records it).
 6. On approval: `oomm.sh approve <id> release --quote "<their words>"`. Continue with the skill it prints, or, if the item is
