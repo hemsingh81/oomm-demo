@@ -12,7 +12,7 @@ recorded. If they block, don't work around them: say which approval is missing a
 skip the tasks list and write the tests the requirement asks for, each run and passing (or failing for
 a known defect, which goes to known issues).
 
-**Models** (*Models* in `AGENTS.md`): have the `runner` subagent run long test, lint and build commands
+**Models** (*Models* in `.oomm/PROCESS.md`): have the `runner` subagent run long test, lint and build commands
 and report the failures; when a failure's cause isn't clear after a first look, or a fix doesn't hold,
 hand it to `investigator` rather than guessing.
 

@@ -57,16 +57,29 @@ else
   body+="No Oomm work item on branch \`$HEAD_REF\`."$'\n'
 fi
 
-# A branch whose items are all done, each with an approved release, needs no per-file check: the release
-# section above already holds its code to what was approved. (edit_allowed only sees active items.)
-# A tier limited to some paths (process.path_rules) keeps the check: the release doesn't replace that.
+# A branch whose items are all done needs no per-file check: each item's code is held to what it had when
+# it was closed. With a release gate that is the release approval (checked above); without one, the commit
+# that moved it to done (checked here), since review was its last gate. (edit_allowed only sees active
+# items.) A tier limited to some paths (process.path_rules) is still held to them.
 released_done=false
 if [ -n "$items" ] && [ -z "$(work_items)" ]; then
   released_done=true
   while IFS= read -r f; do
-    if ! gate_of release >/dev/null || ! in_list release "$(tier_phases "$(fm "$f" tier)")" ||
-       [ "$(fm "$f" release_approved)" != true ] || [ -n "$(path_rule "$(fm "$f" tier)")" ]; then
-      released_done=false
+    tier=$(fm "$f" tier); rule=$(path_rule "$tier")
+    if [ -n "$rule" ] && [ -n "$code" ]; then
+      bad=$(grep -vE "$rule" <<<"$code" | head -n 3)
+      [ -z "$bad" ] || { fail=1; body+=$'\n'"#### ❌ Outside the item's paths"$'\n'"- $(fm "$f" id) is $(a_an "$tier") $tier item: it may only change files matching \`$rule\` ($(printf '%s' "$bad" | tr '\n' ' ' | sed 's/ $//'))."$'\n'; }
+    fi
+    if gate_of release >/dev/null && in_list release "$(tier_phases "$tier")"; then
+      [ "$(fm "$f" release_approved)" = true ] || released_done=false
+    elif [ -n "$code" ]; then
+      dc=$(git log --format=%H -G '^phase:[[:space:]]*done' -- "$(relpath "$f")" 2>/dev/null | head -n 1)
+      late=""
+      [ -n "$dc" ] && late=$(git log --first-parent --no-merges --format= --name-only "$dc..HEAD" 2>/dev/null | sort -u | grep -xF -f <(printf '%s\n' "$code") | head -n 3)
+      if [ -z "$dc" ]; then released_done=false
+      elif [ -n "$late" ]; then
+        fail=1; body+=$'\n'"#### ❌ Code changed after the item was closed"$'\n'"- $(fm "$f" id): $(printf '%s' "$late" | tr '\n' ' ' | sed 's/ $//') changed after it moved to done. Reopen it (oomm.sh reset $(fm "$f" id) implement) and go back through review."$'\n'
+      fi
     fi
   done <<<"$items"
 fi

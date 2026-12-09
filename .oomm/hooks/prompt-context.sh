@@ -149,7 +149,7 @@ case "$intent" in
   release) echo "[oomm] Looks like a release request: oomm-release for the item (Definition of Done, PR, release notes, the release approval). If the item isn't at release yet, say what's left before it (out-of-phase rule)." ;;
   test) echo "[oomm] Looks like a request to test. If the item is in qa: run oomm-qa. If it isn't there yet, say where it is and offer: test what exists now (oomm-qa ad-hoc mode, writes a test report, changes no product code), or write automated tests (a 'test' tier item via oomm-intake). Never skip the item's earlier phases." ;;
   review) echo "[oomm] Looks like a review request. Item in review: oomm-review. Any other branch or PR: oomm-review ad-hoc mode (writes a review, changes nothing)." ;;
-  deploy) echo "[oomm] Looks like a deployment update or a question about production: oomm-deploy for deploys and rollbacks, oomm-monitor for how it's doing (errors, metrics, feature-flag ramp). Records go on the default branch after merge; see AGENTS.md." ;;
+  deploy) echo "[oomm] Looks like a deployment update or a question about production: oomm-deploy for deploys and rollbacks, oomm-monitor for how it's doing (errors, metrics, feature-flag ramp). Records go on the default branch after merge; see After merge in .oomm/PROCESS.md." ;;
   implement) echo "[oomm] Looks like a request to build or continue (or to do a phase's work: spec, plan, tasks, retro). Run the matched item's CURRENT phase skill. If approvals before implement are missing, do that phase first (the edit hooks will block code). No item yet: oomm-intake." ;;
   incident) echo "[oomm] Looks like a production incident: oomm-intake with tier hotfix (expedite is available if an approver says so). Cause unclear: the investigator subagent (deep model) finds it." ;;
   bug) echo "[oomm] Looks like a defect: continue the matched item, or oomm-intake (tier bug, or hotfix if production is broken now). If the cause isn't clear after a first look, use the investigator subagent." ;;
@@ -169,7 +169,7 @@ describe() {
 items=$(work_items)
 if [ -n "$items" ]; then
   while IFS= read -r f; do echo "[oomm] Active work item $(describe "$f")"; done <<<"$items"
-  # Which model class each active item's phase needs (AGENTS.md, Models)
+  # Which model class each active item's phase needs (.oomm/PROCESS.md, Models)
   routing=$(model_routing)
   if [ "$routing" != off ]; then
     while IFS= read -r f; do
@@ -181,7 +181,7 @@ if [ -n "$items" ]; then
             auto:*) how="have the author subagent draft it once the person's answers are recorded" ;;
             *) how="if you run on a lighter model, tell the user once how to switch" ;;
           esac
-          echo "[oomm] Model: $id $phase is deep work; $how (AGENTS.md, Models)." ;;
+          echo "[oomm] Model: $id $phase is deep work; $how (.oomm/PROCESS.md, Models)." ;;
         light)
           if [ "$routing" = auto ]; then
             echo "[oomm] Model: $id $phase is light work; use the runner subagent for test, lint and build runs."

@@ -131,7 +131,7 @@ cmd_new() {
 
 # advance_once WORKFILE NOTE -> finish the current phase and move to the next
 advance_once() {
-  local f=$1 note=$2 id tier phase phases out g nxt skill wait owner myroles
+  local f=$1 note=$2 id tier phase phases out g nxt skill wait owner myroles problem
   id=$(fm "$f" id); tier=$(fm "$f" tier); phase=$(fm "$f" phase); phases=$(tier_phases "$tier")
   [ -n "$phases" ] || die "$id: tier '$tier' isn't enabled ($TIERS)"
   [ "$phase" = done ] && die "$id is already done"
@@ -144,6 +144,10 @@ advance_once() {
   nxt=$(next_phase "$tier" "$phase")
   if [ "$nxt" = done ] && [ "$(fm "$f" expedited)" = "true" ] && [ -z "$(fm "$f" expedite_confirmed_by)" ]; then
     die "$id was expedited. Before closing it, an approver must confirm after the fact: oomm.sh confirm-expedite $id --quote \"<their words>\" (and --by \"<name>\" --via \"<where>\" when the approver isn't at this keyboard)"
+  fi
+  if [ "$nxt" = done ] && [ "$(current_branch)" = "$(fm "$f" branch)" ]; then   # done freezes the code as committed
+    problem=$(uncommitted_code)
+    [ -z "$problem" ] || die "$id: $(uncommitted_message "$problem" "closing the item")"
   fi
   wait=$(waiting_for "$nxt")
   fm_set "$f" phase "$nxt"
@@ -226,6 +230,10 @@ cmd_approve() {
   g=$(gate_of "$phase") || die "'$phase' isn't an approval gate in this project (gates: $GATES)"
   out=$(output_of "$phase")
   [ -f "$(dirname "$f")/$out" ] || die "$out doesn't exist yet: nothing to approve"
+  if [ "$phase" = release ]; then   # the release approval freezes the code as committed (the PR check holds it there)
+    problem=$(uncommitted_code)
+    [ -z "$problem" ] || die "$(uncommitted_message "$problem" "the release approval")"
+  fi
   problem=$(approver_problem "$by" "$phase")
   [ -z "$problem" ] || die "$problem"
   problem=$(distinct_problem "$by" "$phase" "$f")
