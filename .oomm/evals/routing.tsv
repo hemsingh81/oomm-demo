@@ -179,6 +179,14 @@ sms reminders: what's left?	status	F-20
 please fix the login timeout	bug	B-7
 upgrade node to 22	work	-
 any update on billing v2?	status	I-3
+First tell me what we are trying to fix exactly ?	question	-
+so tell me why the build fails	bug	-
+ok, how does the invoice export work?	question	F-12
+Another Claude session sent a message: <agent-message from="reviewer">Verdict: approve. No blocking findings.</agent-message>	agent	-
+[subagent hand-back] QA approves F-12: all criteria pass	agent	F-12
+please do the cleanup of the old logs	none	-
+now have a look at the cache layer	none	-
+<task-notification><summary>Agent "qa" finished: approve</summary></task-notification>	none	-
 # Known gap: defects described only by behaviour, with no defect word, get no hint (the item is still
 # matched and the assistant decides). Kept out of the suite on purpose: guessing from verbs misroutes more.
 #   the SMS reminders send twice	bug	F-20

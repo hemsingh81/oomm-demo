@@ -77,8 +77,8 @@ cmd_metrics() {
   while [ $# -gt 0 ]; do
     a=$1
     case "$a" in
-      --days) days=${2:-}; shift 2; case "$days" in '' | *[!0-9]*) die "--days takes a number" ;; esac ;;
-      --since) since=${2:-}; shift 2; case "$since" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) die "--since takes a date, YYYY-MM-DD" ;; esac ;;
+      --days) days=${2:-}; shift 2 || shift; case "$days" in '' | *[!0-9]*) die "--days takes a number" ;; esac ;;
+      --since) since=${2:-}; shift 2 || shift; case "$since" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) die "--since takes a date, YYYY-MM-DD" ;; esac ;;
       --json) json=true; shift ;;
       --fetch | --all) pass+=("$a"); shift ;;
       *) die "usage: metrics [--days N | --since YYYY-MM-DD] [--json] [--fetch] [--all]" ;;
@@ -88,24 +88,27 @@ cmd_metrics() {
   all_events "${pass[@]+"${pass[@]}"}"
   local report
   report=$(events_json | jq -c --arg since "$since" --arg today "$(today)" '
-    def days($a; $b): ((($b + "T00:00:00Z") | fromdateiso8601) - (($a + "T00:00:00Z") | fromdateiso8601)) / 86400 | floor;
-    def stats: sort | {count: length, median: (if length == 0 then null elif length % 2 == 1 then .[length / 2 | floor] else ((.[length / 2 - 1] + .[length / 2]) / 2) end), average: (if length == 0 then null else (add / length * 10 | round / 10) end), longest: (if length == 0 then null else max end)};
+    # Log times are UTC to the minute (2026-12-07T10:15Z); older rows have only a date (midnight UTC).
+    def ts: if length == 10 then . + "T00:00:00Z" else sub("Z$"; ":00Z") end | fromdateiso8601;
+    def hours($a; $b): (($b | ts) - ($a | ts)) / 3600 | . * 100 | round / 100;
+    def stats: sort | {count: length, median: (if length == 0 then null elif length % 2 == 1 then .[length / 2 | floor] else ((.[length / 2 - 1] + .[length / 2]) / 2) end), average: (if length == 0 then null else (add / length * 100 | round / 100) end), longest: (if length == 0 then null else max end)};
+    (now | strftime("%Y-%m-%dT%H:%MZ")) as $now |
     . as $ev
     | ($ev | map(select(.kind == "created")) | map({key: .id, value: .start}) | from_entries) as $created
     | ($ev | map(select(.kind == "done")) | map({key: .id, value: .start}) | from_entries) as $done
     | ($ev | map(select(.kind == "created")) | map({key: .id, value: .tier}) | from_entries) as $tier
     | [$created | keys[] | select(($done[.] // "9999") >= $since)] as $active
     | {
-        since: $since, until: $today,
+        since: $since, until: $today, unit: "hours",
         items_active: ($active | length),
         items_finished: ([$done | to_entries[] | select(.value >= $since)] | length),
-        cycle_time: ([$done | to_entries[] | select(.value >= $since) | {tier: $tier[.key], days: days($created[.key]; .value)}]
-          | group_by(.tier) | map({tier: .[0].tier} + (map(.days) | stats))),
+        cycle_time: ([$done | to_entries[] | select(.value >= $since) | {tier: $tier[.key], hours: hours($created[.key]; .value)}]
+          | group_by(.tier) | map({tier: .[0].tier} + (map(.hours) | stats))),
         approval_wait: ([$ev[] | select(.kind == "wait" and .end != "" and .end >= $since)] | group_by(.phase)
-          | map({stage: .[0].phase} + (map(days(.start; .end)) | stats))),
-        waiting_now: ([$ev[] | select(.kind == "wait" and .end == "")] | map({id, stage: .phase, days: days(.start; $today)}) | sort_by(-.days)),
+          | map({stage: .[0].phase} + (map(hours(.start; .end)) | stats))),
+        waiting_now: ([$ev[] | select(.kind == "wait" and .end == "")] | map({id, stage: .phase, hours: hours(.start; $now)}) | sort_by(-.hours)),
         stage_time: ([$ev[] | select(.kind == "stage" and .end != "" and .end >= $since)] | group_by(.phase)
-          | map({stage: .[0].phase} + (map(days(.start; .end)) | stats))),
+          | map({stage: .[0].phase} + (map(hours(.start; .end)) | stats))),
         reopened: ([$ev[] | select(.kind == "reopen" and .start >= $since)] | {count: length, items: (map(.id) | unique), stages: (group_by(.phase) | map({stage: .[0].phase, count: length}))}),
         retiered: ([$ev[] | select(.kind == "retier" and .start >= $since)] | length),
         expedited: ([$ev[] | select(.kind == "expedite" and .start >= $since)] | length)
@@ -115,20 +118,20 @@ cmd_metrics() {
   local order
   order=$(printf '%s\n' $ALL_PHASES | jq -Rsc 'split("\n") | map(select(. != ""))')
   jq -r --argjson order "$order" '
-    def n: if . == null then "–" else tostring end;
+    def n: if . == null then "–" elif . < 1 then "\(. * 60 | round) min" elif . < 48 then "\(. * 10 | round / 10) h" else "\(. / 24 * 10 | round / 10) d" end;
     def by_stage: sort_by(.stage as $s | $order | index($s) // 99);
     "# Delivery metrics, \(.since) to \(.until)", "",
     "\(.items_active) work item(s) active in this period; \(.items_finished) finished.", "",
-    "## Cycle time: created to done (days)", "",
+    "## Cycle time: created to done", "",
     (if (.cycle_time | length) == 0 then "Nothing finished in this period." else
       ("| Kind | Finished | Median | Average | Longest |", "|------|---------:|-------:|--------:|--------:|",
        (.cycle_time[] | "| \(.tier) | \(.count) | \(.median | n) | \(.average | n) | \(.longest | n) |")) end), "",
-    "## Waiting for approval: asked to approved (days)", "",
+    "## Waiting for approval: asked to approved", "",
     (if (.approval_wait | length) == 0 then "No approvals in this period." else
       ("| Stage | Approvals | Median | Average | Longest |", "|-------|----------:|-------:|--------:|--------:|",
        (.approval_wait | by_stage[] | "| \(.stage) | \(.count) | \(.median | n) | \(.average | n) | \(.longest | n) |")) end), "",
-    (if (.waiting_now | length) > 0 then ("Waiting now: " + (.waiting_now | map("\(.id) for \(.stage), \(.days) day(s)") | join("; ")), "") else empty end),
-    "## Time in each stage (days)", "",
+    (if (.waiting_now | length) > 0 then ("Waiting now: " + (.waiting_now | map("\(.id) for \(.stage), \(.hours | n)") | join("; ")), "") else empty end),
+    "## Time in each stage", "",
     (if (.stage_time | length) == 0 then "No stage finished in this period." else
       ("| Stage | Times passed | Median | Average | Longest |", "|-------|-------------:|-------:|--------:|--------:|",
        (.stage_time | by_stage[] | "| \(.stage) | \(.count) | \(.median | n) | \(.average | n) | \(.longest | n) |")) end), "",
@@ -136,7 +139,7 @@ cmd_metrics() {
     "- Reopened: \(.reopened.items | length) of \(.items_active) item(s) (\(.reopen_rate)%)\(if .reopened.count > 0 then ": \(.reopened.items | join(", ")); at \(.reopened.stages | map("\(.stage) \(.count)") | join(", "))" else "" end)",
     "- Kind of work changed (retiered): \(.retiered)",
     "- Expedited (approvals deferred in an emergency): \(.expedited)", "",
-    "Days are calendar days from the dates in each item'"'"'s log.md, across every branch active in the last 180 days (--all: every branch)."
+    "From the times in each item'"'"'s log.md (UTC; older rows have only a date, counted from midnight), across every branch active in the last 180 days (--all: every branch). min = minutes, h = hours, d = days."
   ' <<<"$report"
 }
 
@@ -148,7 +151,7 @@ cmd_audit() {
     case "$a" in
       --since | --until)
         case "${2:-}" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) die "$a takes a date, YYYY-MM-DD" ;; esac
-        if [ "$a" = --since ]; then since=$2; else until=$2; fi; shift 2 ;;
+        if [ "$a" = --since ]; then since=$2; else until=$2; fi; shift 2 || die "'$1' needs a value" ;;
       --md) fmt=md; shift ;; --csv) fmt=csv; shift ;; --json) fmt=json; shift ;;
       --fetch | --all) pass+=("$a"); shift ;;
       -*) die "usage: audit [<id>...] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--md | --csv | --json] [--fetch] [--all]" ;;
@@ -178,9 +181,9 @@ cmd_audit() {
         "# Approvals audit: \($repo), \($since) to \($until)", "",
         "\(length) event(s): \(map(select(.event == "approved")) | length) approval(s), \(map(select(.event | startswith("expedite"))) | length) expedite event(s), \(map(select(.event | startswith("reopened") or startswith("kind"))) | length) reopen or kind change(s).", "",
         (if length == 0 then "Nothing recorded in this period." else
-          ("| Date | Item | Stage | Event | Approver | Given via | Their words | Recorded by |",
+          ("| When (UTC) | Item | Stage | Event | Approver | Given via | Their words | Recorded by |",
            "|------|------|-------|-------|----------|-----------|-------------|-------------|",
-           (.[] | "| \(.date) | \(.id): \(.title | cell) | \(.stage) | \(.event) | \(.approver | cell) | \(.given_via | cell) | \(.words | cell) | \(.recorded_by | cell) |")) end), "",
+           (.[] | "| \(.date | sub("T"; " ") | sub("Z$"; "")) | \(.id): \(.title | cell) | \(.stage) | \(.event) | \(.approver | cell) | \(.given_via | cell) | \(.words | cell) | \(.recorded_by | cell) |")) end), "",
         "From each work item'"'"'s log.md (written only by oomm.sh), across every branch active in the last 180 days (--all: every branch).",
         "\"Given via\" is where an approver said it when someone else recorded it. Who committed each record is in git history (git log -p docs/work/<id>/log.md)."
       ' <<<"$rows" ;;

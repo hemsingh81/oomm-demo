@@ -34,7 +34,9 @@ If the current branch isn't the default branch and has commits or changes but no
 
 ## 3. Learn first
 Skim `docs/work/LEARNINGS.md`, `docs/known-issues/` (is this already known?), `docs/improvements/`
-(was it proposed?), related ADRs and the living docs for the area.
+(was it proposed?), related ADRs and the living docs for the area. Once the item exists (or for a
+matched one), `oomm.sh related <id> --files <paths it will touch>` lists the pages and past items that
+share its code: read those rather than browsing `docs/`.
 
 ## 4. Choose the tier
 From those enabled in `.oomm/config.json` (`process.tiers`):
