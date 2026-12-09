@@ -12,7 +12,7 @@ effort: medium
 Deployment is usually done by the pipeline or a person. This phase makes sure it happened, in the
 planned order, and works.
 
-**Where to record:** after the merge the item's branch is gone, so follow *After merge* in `AGENTS.md`
+**Where to record:** after the merge the item's branch is gone, so follow *After merge* in `.oomm/PROCESS.md`
 (a short `oomm/<id>-<phase>` branch from the default branch with a small PR, or straight to the default
 branch if `source_control.records_direct_to_default` is true).
 

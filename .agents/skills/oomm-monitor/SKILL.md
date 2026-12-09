@@ -5,7 +5,7 @@ description: Oomm monitor phase. Use when someone asks "how is X doing?", "any e
 
 # Monitor
 
-**Where to record:** after the merge the item's branch is gone, so follow *After merge* in `AGENTS.md`
+**Where to record:** after the merge the item's branch is gone, so follow *After merge* in `.oomm/PROCESS.md`
 (a short `oomm/<id>-<phase>` branch from the default branch with a small PR, or straight to the default
 branch if `source_control.records_direct_to_default` is true).
 
