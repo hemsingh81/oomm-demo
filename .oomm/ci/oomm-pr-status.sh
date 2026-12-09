@@ -57,7 +57,21 @@ else
   body+="No Oomm work item on branch \`$HEAD_REF\`."$'\n'
 fi
 
-if [ -n "$code" ]; then
+# A branch whose items are all done, each with an approved release, needs no per-file check: the release
+# section above already holds its code to what was approved. (edit_allowed only sees active items.)
+# A tier limited to some paths (process.path_rules) keeps the check: the release doesn't replace that.
+released_done=false
+if [ -n "$items" ] && [ -z "$(work_items)" ]; then
+  released_done=true
+  while IFS= read -r f; do
+    if ! gate_of release >/dev/null || ! in_list release "$(tier_phases "$(fm "$f" tier)")" ||
+       [ "$(fm "$f" release_approved)" != true ] || [ -n "$(path_rule "$(fm "$f" tier)")" ]; then
+      released_done=false
+    fi
+  done <<<"$items"
+fi
+
+if [ -n "$code" ] && ! $released_done; then
   problems=""; n=0
   while IFS= read -r c; do
     why=$(edit_allowed "$c") && continue

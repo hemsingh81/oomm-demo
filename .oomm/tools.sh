@@ -490,7 +490,7 @@ cmd_setup() {
   local tools="" a
   while [ $# -gt 0 ]; do
     case "$1" in
-      --tools) tools=${2:-}; shift 2 ;;
+      --tools) tools=${2:-}; shift 2 || die "'$1' needs a value" ;;
       --tools=*) tools=${1#--tools=}; shift ;;
       *) die "usage: setup [--tools claude,copilot,cursor,codex,gemini,antigravity,devin,kiro|all]" ;;
     esac
@@ -573,7 +573,7 @@ cmd_pack() {
   local id="" phase="" f dir skill out tmpl
   while [ $# -gt 0 ]; do
     case "$1" in
-      --phase) phase=${2:-}; shift 2 ;;
+      --phase) phase=${2:-}; shift 2 || die "'$1' needs a value" ;;
       -*) die "usage: pack [<id>] [--phase <phase>]" ;;
       *) id=$1; shift ;;
     esac
