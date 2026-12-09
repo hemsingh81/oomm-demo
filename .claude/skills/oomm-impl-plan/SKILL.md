@@ -9,7 +9,7 @@ effort: high
 
 # Implementation plan
 
-**Drafting on the deep model** (*Models* in `AGENTS.md`): ask your questions and record the answers
+**Drafting on the deep model** (*Models* in `.oomm/PROCESS.md`): ask your questions and record the answers
 in *Context and decisions* first; then, where your tool has subagents, have `author` write the draft
 (give it `docs/work/<id>/` and `impl-plan`), check it against this skill, put its open questions to the person
 and carry on from the gate. Without subagents, write it yourself.

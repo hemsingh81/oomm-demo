@@ -14,7 +14,12 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/oomm-evals.XXXXXX"); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/docs/work"
 cp -R "$SRC/.oomm" "$T/"; cp -R "$SRC/docs/work/_templates" "$T/docs/work/"
 cd "$T" || exit 1
-jq '.initialized = true' .oomm/config.json >c && mv c .oomm/config.json
+# The fixtures need these tiers with Oomm's default phases, whatever the project turned off or trimmed:
+# the evals test the router, not the project's process.
+jq '.initialized = true
+  | .process.tiers.feature = ["requirement","spec","plan","impl-plan","implement","review","security","qa","release","deploy","monitor","retro"]
+  | .process.tiers.bug = ["requirement","plan","impl-plan","implement","review","security","qa","release","deploy","monitor","retro"]
+  | .process.tiers.initiative = ["discovery","requirement","plan","breakdown","delivery","outcome","retro"]' .oomm/config.json >c && mv c .oomm/config.json
 git init -q -b main; git config user.name "Eval"; git config user.email eval@example.com
 git add -A; git commit -qm init
 export OOMM_ROOT="$T"

@@ -16,7 +16,7 @@ while IFS= read -r f; do
   [ -n "$f" ] || continue
   why=$(edit_allowed "$f") && continue
   n=$((n + 1)); [ "$n" -le 5 ] && reasons+="  - $f: $(printf '%s' "$why" | head -n 1)"$'\n'
-done <<<"$(git -C "$ROOT" diff --cached --name-only --diff-filter=ACMRD)"
+done <<<"$(git -C "$ROOT" -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRD)"
 
 # Approvals made by hand. The engine records each approval in work.md and a row in log.md together; with
 # process.approvals_via_pr only the GitHub workflow records them, so none should be committed from a clone.
@@ -48,7 +48,7 @@ while IFS= read -r w; do
       newappr=true
     fi
   done
-done <<<"$(git -C "$ROOT" diff --cached --name-only --diff-filter=AM)"
+done <<<"$(git -C "$ROOT" -c core.quotePath=false diff --cached --name-only --diff-filter=AM)"
 
 # process.require_signed_approvals: the pull request check accepts an approval only from a commit signed by the
 # approver (or their /oomm comment). Say so now rather than on the pull request. (-S on the command line can't be

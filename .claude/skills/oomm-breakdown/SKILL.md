@@ -10,7 +10,7 @@ effort: high
 # Breakdown and delivery (initiative)
 
 ## Breakdown
-**Drafting on the deep model** (*Models* in `AGENTS.md`): ask your questions and record the answers
+**Drafting on the deep model** (*Models* in `.oomm/PROCESS.md`): ask your questions and record the answers
 in *Context and decisions* first; then, where your tool has subagents, have `author` write the draft
 (give it `docs/work/<id>/` and `breakdown`), check it against this skill, put its open questions to the person
 and carry on from the gate. Without subagents, write it yourself.
@@ -28,7 +28,7 @@ and carry on from the gate. Without subagents, write it yourself.
    Offer to start the first. Others can pick slices from the table on `oomm-status`.
 
 ## Delivery
-**Where to record:** after the merge the item's branch is gone, so follow *After merge* in `AGENTS.md`
+**Where to record:** after the merge the item's branch is gone, so follow *After merge* in `.oomm/PROCESS.md`
 (a short `oomm/<id>-<phase>` branch from the default branch with a small PR, or straight to the default
 branch if `source_control.records_direct_to_default` is true).
 
