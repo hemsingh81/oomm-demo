@@ -1,7 +1,7 @@
 <!-- oomm:project -->
-# <Project name>
+# todo-api
 
-<One-sentence description. Written by oomm-init.>
+A small HTTP API for to-do lists (the Oomm demo).
 <!-- /oomm:project -->
 
 Project settings (commands, branches, release, environments, team, which stages are on) live in
