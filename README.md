@@ -15,3 +15,6 @@ A small HTTP API for to-do lists, built by a four-person team as the demo projec
 | POST | `/todos` | add one: `{"title": "Buy milk"}` |
 | PATCH | `/todos/:id` | change its title or mark it done |
 | DELETE | `/todos/:id` | remove it |
+
+To-dos may have a due date: `{"title": "Pay rent", "due": "2026-01-31"}`. `GET /todos?overdue=true` lists
+the open ones past their date.

@@ -22,7 +22,7 @@ export const server = createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && id === null) {
       const done = url.searchParams.get('done');
-      return send(res, 200, store.list(done === null ? {} : { done: done === 'true' }));
+      return send(res, 200, store.list({ ...(done === null ? {} : { done: done === 'true' }), overdue: url.searchParams.get('overdue') === 'true' }));
     }
     if (req.method === 'POST' && id === null) {
       const result = store.add(await readJson(req));
@@ -30,7 +30,8 @@ export const server = createServer(async (req, res) => {
     }
     if (req.method === 'PATCH' && id !== null) {
       const todo = store.update(id, await readJson(req));
-      return todo ? send(res, 200, todo) : send(res, 404, { error: 'not found' });
+      if (!todo) return send(res, 404, { error: 'not found' });
+      return todo.error ? send(res, 400, todo) : send(res, 200, todo);
     }
     if (req.method === 'DELETE' && id !== null) {
       return store.remove(id) ? send(res, 204) : send(res, 404, { error: 'not found' });
