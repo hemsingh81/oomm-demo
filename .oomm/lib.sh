@@ -70,6 +70,9 @@ me() {
   echo "${n:-unknown}${e:+ <$e>}"
 }
 today() { date +%Y-%m-%d; }
+# now_utc -> the time for a log.md row: ISO 8601 in UTC, to the minute (older rows have only a date)
+now_utc() { date -u +%Y-%m-%dT%H:%MZ; }
+a_an() { case $1 in [aeiouAEIOU]*) echo an ;; *) echo a ;; esac; }   # a_an WORD -> the article for WORD
 # epoch_of YYYY-MM-DD (BSD or GNU date); days_between A B
 epoch_of() { date -j -f %Y-%m-%d "$1" +%s 2>/dev/null || date -d "$1" +%s 2>/dev/null; }
 days_between() {
@@ -317,7 +320,7 @@ log_file() { echo "$(dirname "$1")/log.md"; }
 # last_activity LOGFILE -> date of the last log row
 last_activity() {
   [ -f "$1" ] || return 0
-  awk -F'|' '$2 ~ /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/ { d = $2 } END { gsub(/[ \t]/, "", d); print d }' "$1"
+  awk -F'|' '$2 ~ /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/ { d = $2 } END { gsub(/[ \t]/, "", d); print substr(d, 1, 10) }' "$1"
 }
 
 # work_items [all] -> work.md files on the current branch (skips "done" unless "all")
@@ -443,11 +446,11 @@ edit_allowed() {
     if [ -n "$rule" ] && ! grep -Eq "$rule" <<<"$rel"; then
       what="files matching $rule"
       [ "$rule" = "$DEFAULT_TEST_PATHS" ] && what="test files (tests/, test/, __tests__/, spec/, e2e/, cypress/, playwright/, fixtures, *.test.*, *.spec.*, *_test.go, *Tests.cs)"
-      reasons+="- $name is a $tier item: it may only change $what. For product code, start a feature, bug or tech item."$'\n'; continue
+      reasons+="- $name is $(a_an "$tier") $tier item: it may only change $what. For product code, start a feature, bug or tech item."$'\n'; continue
     fi
     if ! in_list implement "$phases"; then
       in_list spike "$phases" && { ok=true; continue; }
-      reasons+="- $name is a $tier: it doesn't change code; that happens in its child work items, on their own branches."$'\n'; continue
+      reasons+="- $name is $(a_an "$tier") $tier: it doesn't change code; that happens in its child work items, on their own branches."$'\n'; continue
     fi
     if [ "${OOMM_IGNORE_FREEZE:-}" != 1 ] && in_list release "$phases" && [ "$(fm "$f" release_approved)" = "true" ]; then
       hard+="- $name: the release was approved, so the code is frozen. To change it: .oomm/oomm.sh reset $(fm "$f" id) implement \"<reason>\", tell the user why, and go back through review."$'\n'; continue

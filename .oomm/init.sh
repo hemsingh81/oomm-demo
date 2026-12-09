@@ -154,8 +154,8 @@ cmd_init() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --defaults) defaults=true; shift ;;
-      --section) sections="$sections ${2:-}"; shift 2 ;;
-      --set) sets="$sets${2:-}"$'\n'; shift 2 ;;
+      --section) sections="$sections ${2:-}"; shift 2 || die "'$1' needs a value" ;;
+      --set) sets="$sets${2:-}"$'\n'; shift 2 || die "'$1' needs a value" ;;
       *) die "usage: init [--defaults] [--section <id>]... [--set <question>=<answer>]..." ;;
     esac
   done

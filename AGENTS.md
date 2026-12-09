@@ -149,6 +149,11 @@ Never edit `phase`, `tier`, `*_approved`, `*_approved_by`, `expedited` or `log.m
 `.oomm/oomm.sh` (`help` lists everything):
 - `find <words>`: find work items on any branch by id or title words. `status [<id>]`: board or one
   item; `status --due`: what's overdue.
+- Before planning, coding or reviewing an item: `oomm.sh related <id>` lists the docs pages and past work
+  items that share its code; read those instead of browsing `docs/`.
+- Reports (read-only): `metrics` (cycle time, waiting for approval, time per stage, rework), `audit` (who
+  approved what, when and in what words; `--csv` for auditors), `status --html <file>` (the board as a web
+  page). `notify item <id>` posts an item to Slack or Teams when the person has a webhook set.
 - `new <id> <tier> "<title>"`: create a work item (intake). `import <ticket>` creates one from a Jira,
   GitHub Issues or Azure Boards ticket (see *Tracker*).
 - `advance <id> "<note>"`: finish the current phase. It refuses if the phase's document is missing or

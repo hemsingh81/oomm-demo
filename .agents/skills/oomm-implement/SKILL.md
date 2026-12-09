@@ -16,8 +16,9 @@ a known defect, which goes to known issues).
 and report the failures; when a failure's cause isn't clear after a first look, or a fix doesn't hold,
 hand it to `investigator` rather than guessing.
 
-1. Work through the tasks in `implementation-plan.md` in order (hotfix: the fix in `plan.md`; trivial:
-   the change itself). For each task:
+1. First run `oomm.sh related <id>`: read the ADRs, known issues and past items' retros it lists for
+   the code you will change. Then work through the tasks in `implementation-plan.md` in order
+   (hotfix: the fix in `plan.md`; trivial: the change itself). For each task:
    1. write the test, run it, confirm it fails for the right reason;
    2. write the smallest change that passes, run it again;
    3. refactor while green, within the files the task touches;

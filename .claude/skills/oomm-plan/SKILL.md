@@ -18,7 +18,9 @@ and carry on from the gate. Without subagents, write it yourself.
 
 1. **Read before planning:** `requirement.md`, `spec.md`, the parent's `plan.md`, the living docs for
    the area (`docs/architecture/`, the flows, `docs/api/`, the data model), the ADRs, open known issues
-   in the area, `docs/engineering/standards.md`, and the code itself. Cite `path:line`. If a living page
+   in the area, `docs/engineering/standards.md`, and the code itself. Start with what
+   `oomm.sh related <id>` lists (pages and past items sharing the code named so far; add
+   `--files <path>...` for code you expect to touch). Cite `path:line`. If a living page
    disagrees with the code, trust the code and note the page for update.
 2. **Bug or hotfix: root cause.** Trace the reproduction or incident evidence to the line(s) causing it,
    with evidence. For a hotfix, if proving it would delay mitigation, mark the cause provisional, plan

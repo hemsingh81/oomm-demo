@@ -17,7 +17,8 @@ effort: high
 ## Phase mode
 1. Run the `reviewer` subagent (see *Subagents* in `AGENTS.md`), giving it only the work item folder
    path and the base branch (`source_control.default_branch`). Not your summary or opinion: its
-   independence is the point.
+   independence is the point. It checks the change against what `oomm.sh related <id>` lists (ADRs,
+   known issues, past items on the same code).
 2. Copy `docs/work/_templates/review.md` and record the verdict and findings.
 3. Fix each `blocking` and `should-fix` finding (test first if it's a bug), or mark it `won't fix` with
    the reason and tell the user. Re-run the tests.

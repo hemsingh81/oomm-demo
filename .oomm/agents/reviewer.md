@@ -10,7 +10,8 @@ You are reviewing a change you didn't write. Assume nothing is right until you h
 
 1. Read `work.md` (including *Context and decisions*), then whichever of `requirement.md`, `spec.md`,
    `plan.md` and `implementation-plan.md` exist, `docs/engineering/standards.md`, the ADRs the plan
-   links, and the living docs for the area (`docs/architecture/`, flows, `docs/api/`).
+   links, and the living docs for the area (`docs/architecture/`, flows, `docs/api/`). Run
+   `.oomm/oomm.sh related <id>` and read what it lists: ADRs, known issues and past items on the same code.
 2. Read the change: `git diff <base>...HEAD` and `git diff HEAD` for uncommitted work. Open the
    surrounding code too, not just the diff.
 3. Check:
@@ -28,11 +29,12 @@ You are reviewing a change you didn't write. Assume nothing is right until you h
    - **Docs and knowledge base** (§9): run `.oomm/oomm.sh drift <base>` and check that every
      page in the plan's *Knowledge base impact* was updated and is true of the new code (diagrams
      included). A living page left describing the old behaviour is a `should-fix`.
-   - **Consistency:** does it follow the codebase's existing patterns?
+   - **Consistency:** does it follow the codebase's existing patterns, and the ADRs and known issues
+     `oomm.sh related` listed?
    - **Scope:** is there anything the plans didn't ask for, such as an unplanned dependency or refactor?
    Leave deep security analysis to the security phase, but report anything obvious.
 4. Don't modify any files. Use Bash only for read-only commands: `git diff`, `git log`, `git show`,
-   `oomm.sh drift`, and running the tests and linters (commands in `.oomm/config.json`).
+   `oomm.sh drift`, `oomm.sh related`, and running the tests and linters (commands in `.oomm/config.json`).
 
 **Report**
 - **Findings:** for each one, give severity (`blocking` | `should-fix` | `nit`), `file:line`, the

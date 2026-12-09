@@ -241,6 +241,12 @@ Also confirm the default branch, branch naming (`feature/<id>`, …) and environ
   on). After writing the config, run `.oomm/oomm.sh tracker check` and show the result.
 - **Observability:** ask for links to dashboards, logs, alerts and the error tracker in one free-text
   reply, or "later". The monitor stage uses them.
+- **Slack or Teams** (team mode): ask **Tell the team in Slack or Teams what waits on whom?** Yes (Recommended
+  for teams on GitHub) / No. If yes: the morning list and a message on each push to a pull request come
+  from the GitHub workflow once someone adds an incoming webhook's address as the repository secret
+  `OOMM_SLACK_WEBHOOK` or `OOMM_TEAMS_WEBHOOK` (SETUP.md, *Slack and Teams messages*). Never write a webhook
+  address into a file. Offer to add each member's Slack member ID (`team.members[].slack`) so they're
+  mentioned. `notify.digest` and `notify.changes` turn either message off.
 
 ## 7. Knowledge base
 - **Document types** (`knowledge.types`): show the defaults (ADR, known issue, improvement, flow, feature,
