@@ -349,9 +349,9 @@ cmd_import() {
   local key="" tier="" id="" parent="" j title
   while [ $# -gt 0 ]; do
     case "$1" in
-      --tier) tier=${2:-}; shift 2 ;;
-      --id) id=${2:-}; shift 2 ;;
-      --parent) parent=${2:-}; shift 2 ;;
+      --tier) tier=${2:-}; shift 2 || die "'$1' needs a value" ;;
+      --id) id=${2:-}; shift 2 || die "'$1' needs a value" ;;
+      --parent) parent=${2:-}; shift 2 || die "'$1' needs a value" ;;
       -*) die "unknown option $1" ;;
       *) key=$1; shift ;;
     esac

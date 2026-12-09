@@ -1,7 +1,7 @@
 # Log: <id>
 
 Appended by `.oomm/oomm.sh`, never edited by hand. Git merges this file with the `union`
-driver (see `.gitattributes`), so rows added on different branches never conflict.
+driver (see `.gitattributes`), so rows added on different branches never conflict. Times are UTC.
 
-| Date | Phase | Note | Who |
-|------|-------|------|-----|
+| When (UTC) | Phase | Note | Who |
+|------------|-------|------|-----|

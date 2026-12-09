@@ -19,6 +19,8 @@ command -v git >/dev/null || die "git is required."
 . "$(dirname "$0")/tracker.sh"
 
 clean() { printf '%s' "$1" | tr -d '\\#\r' | tr '\n|' ' /'; }   # safe inside front matter and tables
+clean_cell() { printf '%s' "$1" | tr -d '\r' | tr '\n|' ' /'; }   # safe inside a table row; keeps "#12"
+no_flag() { case "$1" in --*) die "'$1' looks like an option, not a value this command takes. Run: oomm.sh $2 --help" ;; esac; }
 slugify() { lower "$1" | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-50; }
 days_ago() { date -v-"$1"d +%Y-%m-%d 2>/dev/null || date -d "$1 days ago" +%Y-%m-%d 2>/dev/null; }
 
@@ -45,15 +47,19 @@ log_row() {   # WORKFILE PHASE NOTE
   lf=$(log_file "$1")
   if [ ! -f "$lf" ]; then
     if [ -f "$ROOT/docs/work/_templates/log.md" ]; then sed "s/<id>/$(fm "$1" id)/" "$ROOT/docs/work/_templates/log.md" >"$lf"
-    else printf '| Date | Phase | Note | Who |\n|------|-------|------|-----|\n' >"$lf"; fi
+    else printf '| When (UTC) | Phase | Note | Who |\n|------------|-------|------|-----|\n' >"$lf"; fi
   fi
   [ -n "$(tail -c 1 "$lf")" ] && echo >>"$lf"
-  printf '| %s | %s | %s | %s |\n' "$(today)" "$2" "$(clean "$3")" "$(clean "$(me)")" >>"$lf"
+  printf '| %s | %s | %s | %s |\n' "$(now_utc)" "$2" "$(clean_cell "$3")" "$(clean "$(me)")" >>"$lf"
 }
 
-set_heading() {   # FILE TEXT -> replaces "<title>" in the first "# " heading
+set_heading() {   # FILE TEXT -> replaces "<title>" in the first "# " heading after the front matter
   local tmp="$1.oomm.$$"
-  awk -v t="$2" '!done && /^# / { sub(/<title>/, t); done = 1 } { print }' "$1" >"$tmp" && mv "$tmp" "$1"
+  OOMM_T=$2 awk 'NR == 1 && /^---/ { fm = 1; print; next }
+    fm && /^---/ { fm = 0; print; next }
+    !fm && !done && /^# / && (i = index($0, "<title>")) {
+      $0 = substr($0, 1, i - 1) ENVIRON["OOMM_T"] substr($0, i + 7); done = 1 }
+    { print }' "$1" >"$tmp" && mv "$tmp" "$1"
 }
 
 # handoff_set FILE STATE NEXT -> rewrite the State and Next step lines of the Handoff section
@@ -75,11 +81,12 @@ next_step_text() {   # PHASE -> what goes in "Next step" after a phase change
 cmd_new() {
   local id=${1:-} tier=${2:-} title=${3:-} parent=none dir f first branch ticket=""
   [ $# -ge 3 ] || die "usage: new <id> <tier> \"<title>\" [--parent <id>] [--ticket <key>]"
+  no_flag "$id" new; no_flag "$tier" new; no_flag "$title" new
   shift 3
   while [ $# -gt 0 ]; do
     case "$1" in
-      --parent) parent=${2:-none}; shift 2 ;;
-      --ticket) ticket=${2:-}; shift 2 ;;
+      --parent) no_flag "${2:-}" new; parent=${2:-none}; shift 2 || die "'$1' needs a value" ;;
+      --ticket) no_flag "${2:-}" new; ticket=${2:-}; shift 2 || die "'$1' needs a value" ;;
       *) die "unknown option $1" ;;
     esac
   done
@@ -110,7 +117,7 @@ cmd_new() {
   fm_set "$f" waiting_on "$(waiting_for "$first")"
   fm_set "$f" created "$(today)"
   fm_set "$f" ticket "${ticket:-none}"
-  set_heading "$f" "$(clean "$title")"
+  set_heading "$f" "$(clean_cell "$title")"
   handoff_set "$f" "Created as a $tier; phase $first." "$(next_step_text "$first")"
   log_row "$f" "$first" "Work item created ($tier)."
   bash "$OOMM_DIR/oomm.sh" items --refresh --quiet >/dev/null 2>&1 || true
@@ -159,8 +166,8 @@ cmd_advance() {
   local id="" note="" to="" f a
   while [ $# -gt 0 ]; do
     case "$1" in
-      --to) to=${2:-}; shift 2 ;;
-      *) if [ -z "$id" ]; then id=$1; else note=$1; fi; shift ;;
+      --to) [ $# -ge 2 ] || die "--to needs a phase"; no_flag "$2" advance; to=$2; shift 2 || die "'$1' needs a value" ;;
+      *) if [ -z "$id" ]; then id=$1; else no_flag "$1" advance; note=$1; fi; shift ;;
     esac
   done
   f=$(item_file "$id") || exit 1
@@ -203,9 +210,9 @@ cmd_approve() {
   by=$(me)
   while [ $# -gt 0 ]; do
     case "$1" in
-      --by) by=${2:-}; shift 2 ;;
-      --via) via=${2:-}; shift 2 ;;
-      --quote) quote=${2:-}; shift 2 ;;
+      --by) by=${2:-}; shift 2 || die "'$1' needs a value" ;;
+      --via) via=${2:-}; shift 2 || die "'$1' needs a value" ;;
+      --quote) quote=${2:-}; shift 2 || die "'$1' needs a value" ;;
       *) die "unknown option $1" ;;
     esac
   done
@@ -238,6 +245,7 @@ cmd_approve() {
 cmd_reset() {
   local id=${1:-} phase=${2:-} reason=${3:-} f tier phases on=false p g
   [ $# -ge 2 ] || die "usage: reset <id> <phase> \"<reason>\""
+  no_flag "$phase" reset; no_flag "$reason" reset
   f=$(item_file "$id") || exit 1
   note_branch "$f"
   id=$(fm "$f" id); tier=$(fm "$f" tier); phases=$(tier_phases "$tier")
@@ -265,9 +273,9 @@ cmd_retier() {
   by=$(me)
   while [ $# -gt 0 ]; do
     case "$1" in
-      --by) by=${2:-}; shift 2 ;;
-      --via) via=${2:-}; shift 2 ;;
-      --quote) quote=${2:-}; shift 2 ;;
+      --by) by=${2:-}; shift 2 || die "'$1' needs a value" ;;
+      --via) via=${2:-}; shift 2 || die "'$1' needs a value" ;;
+      --quote) quote=${2:-}; shift 2 || die "'$1' needs a value" ;;
       *) die "unknown option $1" ;;
     esac
   done
@@ -302,6 +310,7 @@ cmd_retier() {
 cmd_wait() {
   local f
   [ $# -ge 2 ] || die "usage: wait <id> \"<who: what>\"   (empty text clears it)"
+  no_flag "$2" wait
   f=$(item_file "$1") || exit 1
   note_branch "$f"
   fm_set "$f" waiting_on "$(clean "$2")"
@@ -324,7 +333,7 @@ cmd_expedite() {
   local id=${1:-} reason=${2:-} quote="" f tier allowed g n=0
   [ $# -ge 2 ] || die "usage: expedite <id> \"<reason>\" --quote \"<who asked, in their words>\""
   shift 2
-  while [ $# -gt 0 ]; do case "$1" in --quote) quote=${2:-}; shift 2 ;; *) die "unknown option $1" ;; esac; done
+  while [ $# -gt 0 ]; do case "$1" in --quote) quote=${2:-}; shift 2 || die "'$1' needs a value" ;; *) die "unknown option $1" ;; esac; done
   [ -n "$quote" ] || die "add --quote with the words of the person who asked to expedite"
   f=$(item_file "$id") || exit 1
   id=$(fm "$f" id); tier=$(fm "$f" tier)
@@ -350,7 +359,7 @@ cmd_confirm_expedite() {
   [ $# -ge 1 ] || die "usage: confirm-expedite <id> --by \"Name <email>\" --quote \"<their words>\" [--via \"where\"]"
   shift
   by=$(me)
-  while [ $# -gt 0 ]; do case "$1" in --by) by=${2:-}; shift 2 ;; --via) via=${2:-}; shift 2 ;; --quote) quote=${2:-}; shift 2 ;; *) die "unknown option $1" ;; esac; done
+  while [ $# -gt 0 ]; do case "$1" in --by) by=${2:-}; shift 2 || die "'$1' needs a value" ;; --via) via=${2:-}; shift 2 ;; --quote) quote=${2:-}; shift 2 ;; *) die "unknown option $1" ;; esac; done
   [ -n "$quote" ] || die "add --quote with the approver's words"
   require_pr_approval confirm-expedite
   problem=$(relay_problem "$by" "$via"); [ -z "$problem" ] || die "$problem"
@@ -442,7 +451,7 @@ cmd_migrate() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --write) write=true; shift ;;
-      --tier) tier_opt=${2:-}; shift 2 ;;
+      --tier) tier_opt=${2:-}; shift 2 || die "'$1' needs a value" ;;
       *) die "usage: migrate [--write] [--tier <tier>]" ;;
     esac
   done
@@ -997,7 +1006,7 @@ cmd_kb() {
   grep -q '^created:' "$f" && fm_set "$f" created "$(today)"
   grep -q '^date:' "$f" && fm_set "$f" date "$(today)"
   grep -q '^last_reviewed:' "$f" && fm_set "$f" last_reviewed "$(today)"
-  set_heading "$f" "$(clean "$title")"
+  set_heading "$f" "$(clean_cell "$title")"
   cmd_index >/dev/null
   echo "Created docs/$dir/$name.md"
 }
@@ -1169,7 +1178,7 @@ cmd_upgrade() {
 
 usage() {
   cat <<'EOF'
-oomm.sh <command>
+oomm.sh <command>      (oomm.sh <command> --help, or oomm.sh help <command>: just that command)
 
 Finding work
   find <words or id>                           match work items on every branch by id or title words
@@ -1183,6 +1192,9 @@ Finding work
   notify digest|changed <ref>|item <id>|test [--dry-run]
                                                post what waits on whom to Slack / Teams (OOMM_SLACK_WEBHOOK,
                                                OOMM_TEAMS_WEBHOOK); GitHub runs it daily and on each push
+  related <id> [--files <path>…] [--limit N] [--json]
+                                               docs pages (ADRs, known issues…) and past work items that
+                                               share code with this item: read these first
   items --refresh                              rebuild the cache the prompt hook uses to recognise names
   whoami                                       who git says you are, and your roles
 
@@ -1241,7 +1253,18 @@ Setup
 EOF
 }
 
+# help_for CMD -> that command's lines from the usage (all of it if none match)
+help_for() {
+  local out
+  out=$(usage | awk -v c="$1" '/^  [^ ]/ { on = ($0 ~ "^  ([^ ]+ [|] )*" c "( |$)") }
+    /^[^ ]/ { on = 0 } on')
+  if [ -n "$out" ]; then echo "oomm.sh $1"; echo "$out"; else usage; [ -z "$1" ]; fi
+}
+
 cmd=${1:-help}; shift || true
+case "$cmd" in help | -h | --help | route) ;; *)   # route takes the person's words as they are
+  for a in "$@"; do case "$a" in -h | --help) help_for "$cmd"; exit ;; esac; done ;;
+esac
 case "$cmd" in
   new) cmd_new "$@" ;;
   import) cmd_import "$@" ;;
@@ -1271,6 +1294,8 @@ case "$cmd" in
   setup) cmd_setup "$@" ;;
   metrics | audit) # shellcheck source=reports.sh
     . "$(dirname "$0")/reports.sh"; "cmd_$cmd" "$@" ;;
+  related) # shellcheck source=related.sh
+    . "$(dirname "$0")/related.sh"; cmd_related "$@" ;;
   notify) # shellcheck source=notify.sh
     . "$(dirname "$0")/notify.sh"; cmd_notify "$@" ;;
   init) # shellcheck source=init.sh
@@ -1281,6 +1306,6 @@ case "$cmd" in
   upgrade) cmd_upgrade "$@" ;;
   tools) cmd_tools "$@" ;;
   models) cmd_models "$@" ;;
-  help | -h | --help) usage ;;
+  help | -h | --help) if [ -n "${1:-}" ]; then help_for "$1"; else usage; fi ;;
   *) usage; exit 1 ;;
 esac

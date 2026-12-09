@@ -37,6 +37,7 @@ bash .oomm/oomm.sh items --refresh --quiet >/dev/null 2>&1
 intent_of() {
   case "$1" in
     *"RESERVED COMMAND"*) echo reserved ;;
+    *"report from another agent"*) echo agent ;;
     *"Looks like a question"*) echo question ;;
     *"Looks like a status question"*) echo status ;;
     *"Looks like a knowledge-base update"*) echo knowledge ;;
